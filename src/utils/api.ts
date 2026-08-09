@@ -1,0 +1,96 @@
+import { AuthResponse, LoginPayload, SignupPayload, User, UserSettingsPayload } from '../types/auth';
+import { GoalTarget, WeightRecord } from '../types/health';
+
+const TOKEN_KEY = 'fitpulse_auth_token_v1';
+
+export function getStoredToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setStoredToken(token: string | null): void {
+  if (token) {
+    localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_KEY);
+  }
+}
+
+async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  const token = getStoredToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(options.headers as Record<string, string> || {}),
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`/api${endpoint}`, {
+    ...options,
+    headers,
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || 'An error occurred during API call');
+  }
+
+  return data as T;
+}
+
+export const api = {
+  // Auth API
+  signup: (payload: SignupPayload): Promise<AuthResponse> =>
+    apiFetch<AuthResponse>('/auth/signup', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  login: (payload: LoginPayload): Promise<AuthResponse> =>
+    apiFetch<AuthResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getCurrentUser: (): Promise<User> =>
+    apiFetch<User>('/auth/me'),
+
+  updateSettings: (payload: UserSettingsPayload): Promise<User> =>
+    apiFetch<User>('/auth/settings', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  // Records API
+  getRecords: (): Promise<WeightRecord[]> =>
+    apiFetch<WeightRecord[]>('/records'),
+
+  addRecord: (record: WeightRecord): Promise<WeightRecord> =>
+    apiFetch<WeightRecord>('/records', {
+      method: 'POST',
+      body: JSON.stringify(record),
+    }),
+
+  deleteRecord: (id: string): Promise<{ success: boolean; deletedId: string }> =>
+    apiFetch<{ success: boolean; deletedId: string }>(`/records/${id}`, {
+      method: 'DELETE',
+    }),
+
+  importRecords: (records: WeightRecord[]): Promise<{ success: boolean; count: number }> =>
+    apiFetch<{ success: boolean; count: number }>('/records/import', {
+      method: 'POST',
+      body: JSON.stringify(records),
+    }),
+
+  // Goal API
+  getGoal: (): Promise<GoalTarget> =>
+    apiFetch<GoalTarget>('/goal'),
+
+  updateGoal: (goal: GoalTarget): Promise<GoalTarget> =>
+    apiFetch<GoalTarget>('/goal', {
+      method: 'PUT',
+      body: JSON.stringify(goal),
+    }),
+};

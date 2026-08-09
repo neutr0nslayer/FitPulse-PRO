@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  health-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fitpulse-health-dashboard
+    restart: always
+    ports:
+      - "8085:80"
+    environment:
+      - NODE_ENV=production
