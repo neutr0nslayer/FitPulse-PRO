@@ -91,8 +91,16 @@ function createShadedZonesPlugin(bands: ShadedBand[]): Plugin {
         ctx.fillStyle = band.color;
         ctx.fillRect(chartArea.left, rectTop, chartArea.width, rectHeight);
 
+        const isLight = typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light';
+        ctx.strokeStyle = isLight ? 'rgba(41, 74, 61, 0.14)' : 'rgba(226, 232, 240, 0.10)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(chartArea.left, rectTop);
+        ctx.lineTo(chartArea.right, rectTop);
+        ctx.stroke();
+
         if (band.label && rectHeight >= 18) {
-          ctx.fillStyle = 'rgba(203, 213, 225, 0.72)';
+          ctx.fillStyle = isLight ? 'rgba(41, 74, 61, 0.85)' : 'rgba(226, 232, 240, 0.82)';
           ctx.font = '600 10px "Plus Jakarta Sans", sans-serif';
           ctx.textAlign = 'right';
           ctx.textBaseline = 'top';

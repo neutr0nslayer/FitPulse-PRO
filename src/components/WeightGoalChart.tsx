@@ -9,7 +9,8 @@ import {
   Tooltip,
   Legend,
   Filler,
-  ChartOptions
+  ChartOptions,
+  Plugin
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
 import { GoalTarget, TimeFilter, UnitSystem, WeightRecord } from '../types/health';
@@ -245,6 +246,74 @@ export const WeightGoalChart: React.FC<WeightGoalChartProps> = ({ records, goal,
     scales: scalesConfig
   };
 
+  const bmiBandsPlugin = useMemo<Plugin<'line'>>(() => {
+    const BMI_ZONES = [
+      { minBmi: 18.5, maxBmi: 25.0, color: 'rgba(16, 185, 129, 0.12)', label: 'Normal (18.5–24.9)' },
+      { minBmi: 25.0, maxBmi: 30.0, color: 'rgba(6, 182, 212, 0.11)', label: 'Overweight (25.0–29.9)' },
+      { minBmi: 30.0, maxBmi: 35.0, color: 'rgba(245, 158, 11, 0.13)', label: 'Class I Obesity (30.0–34.9 • Moderate)' },
+      { minBmi: 35.0, maxBmi: 40.0, color: 'rgba(249, 115, 22, 0.14)', label: 'Class II Obesity (35.0–39.9 • High)' },
+      { minBmi: 40.0, maxBmi: 80.0, color: 'rgba(244, 63, 94, 0.14)', label: 'Class III Obesity (≥ 40.0 • Very High)' },
+    ];
+
+    const latestHeightRec = [...filteredRecords].reverse().find((r) => r.height && r.height > 50);
+    const heightCm = latestHeightRec?.height || 178;
+    const h2 = (heightCm / 100) * (heightCm / 100);
+
+    return {
+      id: 'weightGoalBmiZones',
+      beforeDatasetsDraw(chart) {
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea) return;
+
+        // Draw against BMI scale if present, otherwise map BMI thresholds to weight scale
+        const bmiScale = scales.yBmi || (displayMode === 'bmi' ? scales.yPrimary : undefined);
+        const weightScale = scales.yWeight || (displayMode === 'weight' ? scales.yPrimary : undefined);
+        const activeScale = bmiScale || weightScale;
+        if (!activeScale) return;
+
+        const useBmiValues = Boolean(bmiScale);
+        const isLight = typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light';
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(chartArea.left, chartArea.top, chartArea.width, chartArea.height);
+        ctx.clip();
+
+        for (const z of BMI_ZONES) {
+          const minVal = useBmiValues ? z.minBmi : convertWeight(z.minBmi * h2, 'kg', unit);
+          const maxVal = useBmiValues ? z.maxBmi : convertWeight(z.maxBmi * h2, 'kg', unit);
+
+          const yTop = activeScale.getPixelForValue(Math.min(maxVal, activeScale.max));
+          const yBottom = activeScale.getPixelForValue(Math.max(minVal, activeScale.min));
+          if (yBottom <= chartArea.top || yTop >= chartArea.bottom) continue;
+
+          const rectTop = Math.max(chartArea.top, yTop);
+          const rectHeight = Math.min(chartArea.bottom, yBottom) - rectTop;
+          if (rectHeight <= 1) continue;
+
+          ctx.fillStyle = z.color;
+          ctx.fillRect(chartArea.left, rectTop, chartArea.width, rectHeight);
+
+          ctx.strokeStyle = isLight ? 'rgba(41, 74, 61, 0.14)' : 'rgba(226, 232, 240, 0.10)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(chartArea.left, rectTop);
+          ctx.lineTo(chartArea.right, rectTop);
+          ctx.stroke();
+
+          if (rectHeight >= 18) {
+            ctx.fillStyle = isLight ? 'rgba(41, 74, 61, 0.85)' : 'rgba(226, 232, 240, 0.82)';
+            ctx.font = '600 10px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'top';
+            ctx.fillText(z.label, chartArea.right - 8, rectTop + 4);
+          }
+        }
+        ctx.restore();
+      },
+    };
+  }, [filteredRecords, displayMode, unit]);
+
   return (
     <div className="glass-card" style={{ padding: '24px', marginBottom: '24px' }}>
       
@@ -308,7 +377,7 @@ export const WeightGoalChart: React.FC<WeightGoalChartProps> = ({ records, goal,
       {/* Chart Canvas */}
       <div style={{ height: '380px', width: '100%', position: 'relative' }}>
         {filteredRecords.length > 0 ? (
-          <Line data={chartData} options={chartOptions} />
+          <Line key={`wgc-${displayMode}-${unit}`} data={chartData} options={chartOptions} plugins={[bmiBandsPlugin]} />
         ) : (
           <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
             No records in selected timeframe.

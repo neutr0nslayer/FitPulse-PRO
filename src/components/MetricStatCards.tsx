@@ -28,9 +28,15 @@ export const MetricStatCards: React.FC<MetricStatCardsProps> = ({
       bmiColor = 'var(--accent)';
     } else if (bmi < 30) {
       bmiCategory = 'Overweight';
+      bmiColor = 'var(--accent-cyan)';
+    } else if (bmi < 35) {
+      bmiCategory = 'Class I Obesity • Moderate Risk';
       bmiColor = 'var(--accent-amber)';
+    } else if (bmi < 40) {
+      bmiCategory = 'Class II Obesity • High Risk';
+      bmiColor = '#f97316';
     } else {
-      bmiCategory = 'Obese';
+      bmiCategory = 'Class III Obesity • Very High Risk';
       bmiColor = 'var(--accent-rose)';
     }
   }

@@ -340,11 +340,11 @@ export function computeReportAnalytics(
   const h2 = (heightCm / 100) * (heightCm / 100);
 
   const bmiZones: BmiZone[] = [
-    { label: 'Normal (BMI 18.5–25)', minKg: 18.5 * h2, maxKg: 25 * h2, color: 'rgba(16, 185, 129, 0.12)' },
-    { label: 'Overweight (BMI 25–30)', minKg: 25 * h2, maxKg: 30 * h2, color: 'rgba(6, 182, 212, 0.11)' },
-    { label: 'Obesity Class I (BMI 30–35)', minKg: 30 * h2, maxKg: 35 * h2, color: 'rgba(245, 158, 11, 0.11)' },
-    { label: 'Obesity Class II (BMI 35–40)', minKg: 35 * h2, maxKg: 40 * h2, color: 'rgba(249, 115, 22, 0.12)' },
-    { label: 'Obesity Class III (BMI ≥ 40)', minKg: 40 * h2, maxKg: 260, color: 'rgba(244, 63, 94, 0.12)' },
+    { label: 'Normal (BMI 18.5–24.9)', minKg: 18.5 * h2, maxKg: 25 * h2, color: 'rgba(16, 185, 129, 0.12)' },
+    { label: 'Overweight (BMI 25.0–29.9)', minKg: 25 * h2, maxKg: 30 * h2, color: 'rgba(6, 182, 212, 0.11)' },
+    { label: 'Class I Obesity (30.0–34.9 • Moderate Risk)', minKg: 30 * h2, maxKg: 35 * h2, color: 'rgba(245, 158, 11, 0.13)' },
+    { label: 'Class II Obesity (35.0–39.9 • High Risk)', minKg: 35 * h2, maxKg: 40 * h2, color: 'rgba(249, 115, 22, 0.14)' },
+    { label: 'Class III Obesity (≥ 40.0 • Very High Risk)', minKg: 40 * h2, maxKg: 320, color: 'rgba(244, 63, 94, 0.14)' },
   ];
 
   if (sorted.length < 2) {
@@ -683,11 +683,13 @@ export function computeReportAnalytics(
 
   // 5. Dynamic Milestone ETAs
   const candidateTargets: { kg: number; label: string }[] = [];
+  const bmi40Kg = 40 * h2;
   const bmi35Kg = 35 * h2;
   const bmi30Kg = 30 * h2;
   const bmi25Kg = 25 * h2;
 
-  if (currentWeightKg > bmi35Kg + 1) candidateTargets.push({ kg: bmi35Kg, label: `BMI 35 (${bmi35Kg.toFixed(1)} kg)` });
+  if (currentWeightKg > bmi40Kg + 1) candidateTargets.push({ kg: bmi40Kg, label: `BMI 40 — Class II Obesity` });
+  if (currentWeightKg > bmi35Kg + 1) candidateTargets.push({ kg: bmi35Kg, label: `BMI 35 — Class I Obesity` });
   if (currentWeightKg > bmi30Kg + 1) candidateTargets.push({ kg: bmi30Kg, label: `BMI 30 — Overweight` });
   if (currentWeightKg > goalTargetKg + 0.5) candidateTargets.push({ kg: goalTargetKg, label: `Your Target Goal` });
   if (currentWeightKg > bmi25Kg + 1) candidateTargets.push({ kg: bmi25Kg, label: `BMI 25 — Normal` });
