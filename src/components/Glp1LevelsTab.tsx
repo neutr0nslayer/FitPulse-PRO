@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Bar, Line } from 'react-chartjs-2';
+import { Line } from 'react-chartjs-2';
 import { ChartOptions } from 'chart.js';
 import {
   Activity,
@@ -219,36 +219,36 @@ export const Glp1LevelsTab: React.FC<Glp1LevelsTabProps> = ({ extras, records, u
     return valid.reduce((best, cur) => ((cur.lossPerWeekUnit ?? -999) > (best.lossPerWeekUnit ?? -999) ? cur : best));
   }, [doseVelocityStats]);
 
-  const doseBarData = {
+  const doseLineData = {
     labels: doseVelocityStats.map((d) => `${d.doseMg} mg${d.isCurrent ? ' (Current)' : ''}`),
     datasets: [
       {
         label: `Avg Weight Loss (${unit}/wk)`,
-        data: doseVelocityStats.map((d) => d.lossPerWeekUnit ?? 0),
-        backgroundColor: doseVelocityStats.map((d) =>
-          (d.lossPerWeekUnit ?? 0) < 0
-            ? 'rgba(242, 132, 130, 0.75)'
-            : d.isCurrent
-              ? 'rgba(169, 154, 245, 0.82)'
-              : 'rgba(56, 178, 172, 0.78)'
-        ),
-        borderColor: doseVelocityStats.map((d) =>
+        data: doseVelocityStats.map((d) => d.lossPerWeekUnit),
+        borderColor: '#38B2AC',
+        backgroundColor: 'rgba(56, 178, 172, 0.16)',
+        fill: true,
+        borderWidth: 2.8,
+        tension: 0.32,
+        pointRadius: 6,
+        pointHoverRadius: 8,
+        pointBackgroundColor: doseVelocityStats.map((d) =>
           (d.lossPerWeekUnit ?? 0) < 0
             ? '#F28482'
             : d.isCurrent
               ? '#A99AF5'
               : '#38B2AC'
         ),
-        borderWidth: 1.5,
-        borderRadius: 10,
-        maxBarThickness: 58,
+        pointBorderColor: '#11151C',
+        pointBorderWidth: 2,
       },
     ],
   };
 
-  const doseBarOptions: ChartOptions<'bar'> = {
+  const doseLineOptions: ChartOptions<'line'> = {
     responsive: true,
     maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
     plugins: {
       legend: { display: false },
       tooltip: {
@@ -279,7 +279,7 @@ export const Glp1LevelsTab: React.FC<Glp1LevelsTabProps> = ({ extras, records, u
     },
     scales: {
       x: {
-        grid: { display: false },
+        grid: { color: 'rgba(111, 140, 126, 0.10)' },
         ticks: { color: '#6F8C7E', font: { family: 'Outfit', size: 12, weight: 'bold' } },
       },
       y: {
@@ -576,7 +576,7 @@ export const Glp1LevelsTab: React.FC<Glp1LevelsTabProps> = ({ extras, records, u
             <div>
               <div className="kpi-tile-label">Time on Current Dose</div>
               <div className="kpi-tile-value" style={{ color: 'var(--text-main)' }}>
-                {currentPhase ? `${currentPhase.monthsOnDose.toFixed(1)} mo` : '—'}
+                {currentPhase ? `${currentPhase.weeksOnDose.toFixed(1)} wks` : '—'}
               </div>
             </div>
             <div style={{ padding: '9px', borderRadius: '12px', background: 'var(--accent-soft)', color: 'var(--accent)' }}>
@@ -585,7 +585,7 @@ export const Glp1LevelsTab: React.FC<Glp1LevelsTabProps> = ({ extras, records, u
           </div>
           <div className="kpi-tile-sub" style={{ color: 'var(--text-muted)' }}>
             {currentPhase
-              ? `${currentPhase.weeksOnDose.toFixed(1)} weeks • ${currentPhase.shotCount} shot${currentPhase.shotCount > 1 ? 's' : ''}`
+              ? `${currentPhase.shotCount} shot${currentPhase.shotCount > 1 ? 's' : ''} • Since ${currentPhase.startDate}`
               : 'No active phase'}
           </div>
         </div>
@@ -703,7 +703,7 @@ export const Glp1LevelsTab: React.FC<Glp1LevelsTabProps> = ({ extras, records, u
 
         {doseVelocityStats.some((d) => d.lossPerWeekUnit !== null) ? (
           <div style={{ height: '290px', width: '100%', position: 'relative' }}>
-            <Bar data={doseBarData} options={doseBarOptions} />
+            <Line data={doseLineData} options={doseLineOptions} />
           </div>
         ) : (
           <div style={{ padding: '28px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.86rem' }}>
