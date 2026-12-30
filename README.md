@@ -24,8 +24,8 @@ It ships as a **Web PWA with automatic online sync** plus **two side-by-side And
 
 | App | Package ID | Mode | Download |
 | :--- | :--- | :--- | :--- |
-| **FitPulse Pro (Offline)** | `pro.fitpulse.offline` | 100% offline, no login, local profiles + optional 4-digit PIN | [Download FitPulse-Pro-Offline.apk](https://github.com/neutr0nslayer/Weight-Tracker/raw/main/releases/FitPulse-Pro-Offline.apk) |
-| **FitPulse Pro Cloud (Online)** | `pro.fitpulse.online` | Syncs with your online backend (LAN HTTP or hosted HTTPS) | [Download FitPulse-Pro-Online.apk](https://github.com/neutr0nslayer/Weight-Tracker/raw/main/releases/FitPulse-Pro-Online.apk) |
+| **FitPulse Pro (Offline)** | `pro.fitpulse.offline` | 100% offline, no login, local profiles + optional 4-digit PIN | [Download FitPulse-Pro-Offline.apk](https://github.com/neutr0nslayer/FitPulse-PRO/releases) |
+| **FitPulse Pro Cloud (Online)** | `pro.fitpulse.online` | Syncs with your online backend (LAN HTTP or hosted HTTPS) | [Download FitPulse-Pro-Online.apk](https://github.com/neutr0nslayer/FitPulse-PRO/releases) |
 
 > Both APKs use distinct Android package IDs and icons so they can be installed **side-by-side** on the same device.
 
@@ -62,8 +62,8 @@ It ships as a **Web PWA with automatic online sync** plus **two side-by-side And
 
 ### 1. Run Locally (Web Dashboard + Express API Backend)
 ```bash
-git clone https://github.com/neutr0nslayer/Weight-Tracker.git
-cd Weight-Tracker
+git clone https://github.com/neutr0nslayer/FitPulse-PRO.git
+cd FitPulse-PRO
 npm install
 npm run dev:all
 ```

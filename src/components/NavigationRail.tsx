@@ -403,7 +403,7 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
                     </span>
                   </button>
                   <a
-                    href="https://github.com/neutr0nslayer/Weight-Tracker/releases"
+                    href="https://github.com/neutr0nslayer/FitPulse-PRO/releases"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="nested-child-btn"
