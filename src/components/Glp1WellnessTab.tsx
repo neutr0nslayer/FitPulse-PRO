@@ -11,6 +11,9 @@ import {
   Beef,
   Clock,
   CheckCircle2,
+  Dumbbell,
+  Target,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   BodyMeasurement,
@@ -194,14 +197,29 @@ export const Glp1WellnessTab: React.FC<Glp1WellnessTabProps> = ({
 
   // Adaptive TDEE & Protein/Water Calculator (#4)
   const currentWeightKg = latestRecord?.weight || convertWeight(goal.startWeight, goal.unit, 'kg') || 85;
-  const goalWeightKg = convertWeight(goal.targetWeight, goal.unit, 'kg') || 75;
+  const defaultGoalWeightKg = convertWeight(goal.targetWeight, goal.unit, 'kg') || 75;
+  const [customTargetKg, setCustomTargetKg] = useState<number | null>(null);
+  const goalWeightKg = customTargetKg && customTargetKg >= 35 && customTargetKg <= 250 ? customTargetKg : defaultGoalWeightKg;
+  const goalWeightDisplay = convertWeight(goalWeightKg, 'kg', unit);
+  const currentWeightDisplay = convertWeight(currentWeightKg, 'kg', unit);
+  const remainingDisplay = Math.max(0, currentWeightDisplay - goalWeightDisplay);
+  const hMeters = heightCm > 50 ? heightCm / 100 : 1.75;
+  const targetBmi = goalWeightKg / (hMeters * hMeters);
+
   const { age, sex, activityMultiplier, calorieDeficit } = extras.tdeeProfile;
   const bmr = Math.round(10 * currentWeightKg + 6.25 * heightCm - 5 * age + (sex === 'male' ? 5 : -161));
   const tdee = Math.round(bmr * activityMultiplier);
   const dailyCalories = Math.max(1200, tdee - calorieDeficit);
-  // GLP-1 muscle-preserving protein: 1.6g/kg of goal weight (clamped sensibly)
+  // GLP-1 muscle-preserving protein: 1.5-1.8g/kg of target weight (clamped sensibly)
   const proteinMinG = Math.round(Math.max(85, goalWeightKg * 1.5));
   const proteinTargetG = Math.round(Math.max(100, goalWeightKg * 1.8));
+  const proteinPerMealMin = Math.round(proteinMinG / 4);
+  const proteinPerMealMax = Math.round(proteinTargetG / 3);
+  const safeWeeklyMin = convertWeight(currentWeightKg * 0.005, 'kg', unit);
+  const safeWeeklyMax = convertWeight(currentWeightKg * 0.01, 'kg', unit);
+  const currentMuscleKg = latestRecord?.muscleMass || latestRecord?.skeletalMuscleMass;
+  const currentMuscleDisplay = currentMuscleKg ? convertWeight(currentMuscleKg, 'kg', unit) : null;
+  const muscleFloorDisplay = currentMuscleDisplay ? currentMuscleDisplay * 0.9 : null;
   const waterLiters = Number((currentWeightKg * 0.035).toFixed(1));
   const waterOz = Math.round(waterLiters * 33.814);
 
@@ -348,6 +366,7 @@ export const Glp1WellnessTab: React.FC<Glp1WellnessTabProps> = ({
 
       {/* 2. Adaptive TDEE, Calorie Deficit, Protein & Water Targets (#4) */}
       {subTab === 'tdee' && (
+      <>
       <div className="glass-card" style={{ padding: '24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
           <div style={{ padding: '8px', borderRadius: '12px', background: 'rgba(245, 158, 11, 0.16)', color: '#f59e0b' }}>
@@ -429,7 +448,9 @@ export const Glp1WellnessTab: React.FC<Glp1WellnessTabProps> = ({
             <div style={{ fontSize: '1.45rem', fontWeight: 700, color: '#10b981', marginTop: '4px' }}>
               {proteinMinG}–{proteinTargetG} g/day
             </div>
-            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>1.5–1.8 g/kg of target weight</div>
+            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+              1.5–1.8 g/kg of {goalWeightDisplay.toFixed(1)} {unit} target weight
+            </div>
           </div>
 
           <div style={{ padding: '14px 16px', borderRadius: '14px', background: 'rgba(6, 182, 212, 0.08)', border: '1px solid rgba(6, 182, 212, 0.25)' }}>
@@ -443,6 +464,134 @@ export const Glp1WellnessTab: React.FC<Glp1WellnessTabProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Target Weight Muscle Preservation Section (Desktop & Mobile Responsive) */}
+      <div className="glass-card" style={{ padding: '24px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '14px', marginBottom: '18px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ padding: '8px', borderRadius: '12px', background: 'rgba(16, 185, 129, 0.16)', color: 'var(--accent)' }}>
+              <Dumbbell size={20} />
+            </div>
+            <div>
+              <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                Target Weight Muscle Preservation
+              </h2>
+              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                Lean-mass protection targets calibrated to your {goalWeightDisplay.toFixed(1)} {unit} target weight
+              </p>
+            </div>
+          </div>
+
+          {/* Inline Target Weight Adjuster */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+              Target ({unit}):
+            </label>
+            <input
+              type="number"
+              step="0.5"
+              min={unit === 'kg' ? 35 : 80}
+              max={unit === 'kg' ? 250 : 550}
+              className="form-input"
+              style={{ width: '96px', padding: '7px 10px', fontSize: '0.86rem' }}
+              value={Number(goalWeightDisplay.toFixed(1))}
+              onChange={(e) => {
+                const v = parseFloat(e.target.value);
+                if (!Number.isNaN(v) && v > 0) {
+                  setCustomTargetKg(convertWeight(v, unit, 'kg'));
+                }
+              }}
+            />
+            {customTargetKg !== null && (
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ padding: '6px 10px', fontSize: '0.74rem' }}
+                onClick={() => setCustomTargetKg(null)}
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '14px', marginBottom: '16px' }}>
+          <div className="neu-inset-sm" style={{ padding: '14px 16px', borderRadius: '14px' }}>
+            <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Target size={14} color="var(--accent)" /> Target Weight Reference
+            </div>
+            <div style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--text-main)', marginTop: '4px' }}>
+              {goalWeightDisplay.toFixed(1)} {unit}
+            </div>
+            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+              {remainingDisplay > 0 ? `${remainingDisplay.toFixed(1)} ${unit} remaining` : 'Target reached'} • Target BMI {targetBmi.toFixed(1)}
+            </div>
+          </div>
+
+          <div className="neu-inset-sm" style={{ padding: '14px 16px', borderRadius: '14px' }}>
+            <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Beef size={14} color="#10b981" /> Per-Meal Protein Split
+            </div>
+            <div style={{ fontSize: '1.35rem', fontWeight: 700, color: '#10b981', marginTop: '4px' }}>
+              {proteinPerMealMin}–{proteinPerMealMax} g/meal
+            </div>
+            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+              Across 3–4 meals to trigger muscle protein synthesis
+            </div>
+          </div>
+
+          <div className="neu-inset-sm" style={{ padding: '14px 16px', borderRadius: '14px' }}>
+            <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <ShieldCheck size={14} color="var(--accent-cyan)" /> Muscle-Sparing Pace Cap
+            </div>
+            <div style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--accent-cyan)', marginTop: '4px' }}>
+              {safeWeeklyMin.toFixed(2)}–{safeWeeklyMax.toFixed(2)} {unit}/wk
+            </div>
+            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+              0.5%–1.0% body weight/wk minimizes lean loss
+            </div>
+          </div>
+
+          <div className="neu-inset-sm" style={{ padding: '14px 16px', borderRadius: '14px' }}>
+            <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Dumbbell size={14} color="var(--accent-violet)" /> {currentMuscleDisplay ? 'Lean Mass Floor (≥90%)' : 'Strength Cadence'}
+            </div>
+            <div style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--accent-violet)', marginTop: '4px' }}>
+              {muscleFloorDisplay ? `≥ ${muscleFloorDisplay.toFixed(1)} ${unit}` : '2–4× / week'}
+            </div>
+            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+              {currentMuscleDisplay
+                ? `Current logged muscle: ${currentMuscleDisplay.toFixed(1)} ${unit}`
+                : 'Progressive resistance training preserves lean mass'}
+            </div>
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '10px 18px',
+            padding: '10px 14px',
+            borderRadius: '12px',
+            background: 'var(--accent-soft)',
+            border: '1px solid var(--border-subtle)',
+            fontSize: '0.78rem',
+            color: 'var(--text-main)',
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <CheckCircle2 size={14} color="var(--accent)" /> <strong>Protein:</strong> {proteinMinG}–{proteinTargetG} g/day
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <CheckCircle2 size={14} color="var(--accent)" /> <strong>Pace Cap:</strong> ≤ {safeWeeklyMax.toFixed(2)} {unit}/wk
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <CheckCircle2 size={14} color="var(--accent)" /> <strong>Resistance:</strong> 2–4 sessions/wk
+          </span>
+        </div>
+      </div>
+      </>
       )}
 
       {/* 3. Side-Effect & Appetite Journal (#2) */}
