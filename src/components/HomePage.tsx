@@ -526,7 +526,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
         {/* 2. BENTO FEATURE CARDS (6 CORE CAPABILITIES) */}
         <RevealSection id="features">
-          <div className="lp-section-header">
+          <div className="lp-section-header centered">
             <div className="lp-eyebrow">
               <Layers size={13} />
               <span>Core Capabilities</span>
@@ -873,7 +873,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
         {/* 3. DEDICATED PRODUCT SHOWCASE (REAL DESKTOP & MOBILE FRAMES) */}
         <RevealSection id="showcase">
-          <div className="lp-section-header">
+          <div className="lp-section-header centered">
             <div className="lp-eyebrow">
               <BarChart3 size={13} />
               <span>Product Interface</span>
