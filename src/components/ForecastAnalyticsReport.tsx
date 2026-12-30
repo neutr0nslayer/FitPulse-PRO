@@ -752,40 +752,40 @@ export const ForecastAnalyticsReport: React.FC<ForecastAnalyticsReportProps> = (
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '14px' }}>
-          <div className="neu-inset-sm" style={{ padding: '14px 16px' }}>
-            <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', fontWeight: 600 }}>Starting Weight</div>
-            <div style={{ fontSize: '1.38rem', fontWeight: 700, color: 'var(--text-main)', marginTop: '4px' }}>
+          <div className="neu-inset-sm kpi-tile">
+            <div className="kpi-tile-label">Starting Weight</div>
+            <div className="kpi-tile-value" style={{ color: 'var(--text-main)' }}>
               {formatWeightValue(analytics.startWeightKg, unit)} {unit}
             </div>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>BMI {analytics.startBmi.toFixed(1)}</div>
+            <div className="kpi-tile-sub" style={{ color: 'var(--text-muted)' }}>BMI {analytics.startBmi.toFixed(1)}</div>
           </div>
 
-          <div className="neu-inset-sm" style={{ padding: '14px 16px' }}>
-            <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', fontWeight: 600 }}>Current Weight</div>
-            <div style={{ fontSize: '1.38rem', fontWeight: 700, color: 'var(--text-main)', marginTop: '4px' }}>
+          <div className="neu-inset-sm kpi-tile">
+            <div className="kpi-tile-label">Current Weight</div>
+            <div className="kpi-tile-value" style={{ color: 'var(--text-main)' }}>
               {formatWeightValue(analytics.currentWeightKg, unit)} {unit}
             </div>
-            <div style={{ fontSize: '0.78rem', color: 'var(--accent-emerald)', fontWeight: 600, marginTop: '2px' }}>
+            <div className="kpi-tile-sub" style={{ color: 'var(--accent-emerald)', fontWeight: 600 }}>
               BMI {analytics.currentBmi.toFixed(1)} ({(analytics.currentBmi - analytics.startBmi).toFixed(1)} pts)
             </div>
           </div>
 
-          <div className="neu-inset-sm" style={{ padding: '14px 16px' }}>
-            <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', fontWeight: 600 }}>Total Weight Lost</div>
-            <div style={{ fontSize: '1.38rem', fontWeight: 700, color: analytics.totalLostKg >= 0 ? 'var(--accent-emerald)' : 'var(--accent-rose)', marginTop: '4px' }}>
+          <div className="neu-inset-sm kpi-tile">
+            <div className="kpi-tile-label">Total Weight Lost</div>
+            <div className="kpi-tile-value" style={{ color: analytics.totalLostKg >= 0 ? 'var(--accent-emerald)' : 'var(--accent-rose)' }}>
               {analytics.totalLostKg >= 0 ? '-' : '+'}{formatWeightValue(Math.abs(analytics.totalLostKg), unit)} {unit}
             </div>
-            <div style={{ fontSize: '0.78rem', color: 'var(--accent-emerald)', fontWeight: 600, marginTop: '2px' }}>
+            <div className="kpi-tile-sub" style={{ color: 'var(--accent-emerald)', fontWeight: 600 }}>
               {analytics.totalLostPct >= 0 ? '-' : '+'}{Math.abs(analytics.totalLostPct).toFixed(1)}% body weight
             </div>
           </div>
 
-          <div className="neu-inset-sm" style={{ padding: '14px 16px' }}>
-            <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', fontWeight: 600 }}>Average Pace</div>
-            <div style={{ fontSize: '1.38rem', fontWeight: 700, color: 'var(--accent-cyan)', marginTop: '4px' }}>
+          <div className="neu-inset-sm kpi-tile">
+            <div className="kpi-tile-label">Average Pace</div>
+            <div className="kpi-tile-value" style={{ color: 'var(--accent-cyan)' }}>
               {formatRateValue(analytics.avgPaceKgPerWeek, unit)} {unit}/wk
             </div>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+            <div className="kpi-tile-sub" style={{ color: 'var(--text-muted)' }}>
               {unit === 'kg'
                 ? `${(analytics.avgPaceKgPerWeek * 2.20462).toFixed(2)} lb/wk`
                 : `${analytics.avgPaceKgPerWeek.toFixed(2)} kg/wk`}

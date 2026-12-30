@@ -53,12 +53,13 @@ import {
   updateLocalProfile,
 } from './utils/localProfiles';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { Header } from './components/Header';
 import {
-  CompactSubNavBar,
   getDefaultSubTab,
   MainSectionId,
-  NavigationRail,
+  MobileBottomNavigation,
+  MobileSecondaryTabs,
+  NAV_STRUCTURE,
+  NestedSidebar,
 } from './components/NavigationRail';
 import { SmartAlertsBar } from './components/SmartAlertsBar';
 import { GoalProgressCard } from './components/GoalProgressCard';
@@ -77,7 +78,7 @@ import { CsvImportModal } from './components/CsvImportModal';
 import { RemindersModal } from './components/RemindersModal';
 import { LocalProfileModal } from './components/LocalProfileModal';
 import { PinLockScreen } from './components/PinLockScreen';
-import { WifiOff } from 'lucide-react';
+import { WifiOff, Menu, Plus } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -107,9 +108,11 @@ const DashboardContent: React.FC = () => {
   });
   const [isLocalProfileModalOpen, setIsLocalProfileModalOpen] = useState<boolean>(false);
 
-  // Two-level navigation state
+  // Nested Sidebar navigation state
   const [activeSection, setActiveSection] = useState<MainSectionId>('overview');
   const [activeSubTab, setActiveSubTab] = useState<string>(getDefaultSubTab('overview'));
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
+  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState<boolean>(false);
 
   const [records, setRecords] = useState<WeightRecord[]>([]);
   const [goal, setGoal] = useState<GoalTarget>({ startWeight: 104.5, targetWeight: 76, startDate: '2026-07-01', unit: 'kg' });
@@ -145,6 +148,20 @@ const DashboardContent: React.FC = () => {
   const handleSelectSubTab = (subTab: string) => {
     setActiveSubTab(subTab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectSectionAndSubTab = (section: MainSectionId, subTab: string) => {
+    setActiveSection(section);
+    setActiveSubTab(subTab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleMenuToggle = () => {
+    if (window.innerWidth <= 900) {
+      setIsMobileDrawerOpen((o) => !o);
+    } else {
+      setIsSidebarCollapsed((c) => !c);
+    }
   };
 
   // Apply theme attribute
@@ -625,53 +642,93 @@ const DashboardContent: React.FC = () => {
     );
   }
 
+  const activeNavConfig = NAV_STRUCTURE.find((s) => s.id === activeSection) || NAV_STRUCTURE[0];
+  const activeSubConfig = activeNavConfig.subItems.find((sub) => sub.id === activeSubTab);
+
   return (
     <div className={`app-shell ${privacyMode ? 'privacy-mode' : ''}`}>
-      {/* Two-Level Fixed Vertical Navigation (Primary + Contextual Secondary) */}
-      <NavigationRail
+      {/* Single Main Nested Accordion Sidebar (Desktop Fixed Collapsible + Mobile Slide-Out Drawer) */}
+      <NestedSidebar
         activeSection={activeSection}
         activeSubTab={activeSubTab}
         onSelectSection={handleSelectSection}
-        onSelectSubTab={handleSelectSubTab}
+        onSelectSubTab={handleSelectSectionAndSubTab}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed((c) => !c)}
+        isMobileOpen={isMobileDrawerOpen}
+        onCloseMobile={() => setIsMobileDrawerOpen(false)}
+        unit={unit}
+        onToggleUnit={handleToggleUnit}
+        onOpenAddModal={() => setIsAddModalOpen(true)}
+        onOpenGoalModal={() => setIsGoalModalOpen(true)}
+        onOpenAuthModal={openAuthModalWithMode}
+        onOpenSettingsModal={() => setIsSettingsModalOpen(true)}
+        onOpenImportModal={() => setIsImportModalOpen(true)}
+        onOpenRemindersModal={() => setIsRemindersModalOpen(true)}
+        onOpenClinicianReport={handleOpenClinicianReport}
+        records={records}
+        isOnline={isOnline}
+        isSyncing={isSyncing}
+        pendingSyncCount={pendingSyncCount}
+        onSyncNow={syncPendingChanges}
+        canInstallPwa={Boolean(installPrompt)}
+        onInstallPwa={handleInstallPwa}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        privacyMode={privacyMode}
+        onTogglePrivacy={() => setPrivacyMode((p) => !p)}
+        offlineMobileMode={offlineMobile}
+        activeLocalProfile={activeLocalProfile}
+        onOpenLocalProfileModal={() => setIsLocalProfileModalOpen(true)}
+        onLockProfile={() => setIsPinUnlocked(false)}
       />
 
-      {/* Independently Scrollable Workspace */}
-      <div className="app-workspace">
-        {/* Sticky Compact Header */}
-        <Header
-          unit={unit}
-          onToggleUnit={handleToggleUnit}
-          onOpenAddModal={() => setIsAddModalOpen(true)}
-          onOpenGoalModal={() => setIsGoalModalOpen(true)}
-          onOpenAuthModal={openAuthModalWithMode}
-          onOpenSettingsModal={() => setIsSettingsModalOpen(true)}
-          onOpenImportModal={() => setIsImportModalOpen(true)}
-          onOpenRemindersModal={() => setIsRemindersModalOpen(true)}
-          onOpenClinicianReport={handleOpenClinicianReport}
-          records={records}
-          isOnline={isOnline}
-          isSyncing={isSyncing}
-          pendingSyncCount={pendingSyncCount}
-          onSyncNow={syncPendingChanges}
-          canInstallPwa={Boolean(installPrompt)}
-          onInstallPwa={handleInstallPwa}
-          theme={theme}
-          onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-          privacyMode={privacyMode}
-          onTogglePrivacy={() => setPrivacyMode((p) => !p)}
-          offlineMobileMode={offlineMobile}
-          activeLocalProfile={activeLocalProfile}
-          onOpenLocalProfileModal={() => setIsLocalProfileModalOpen(true)}
-          onLockProfile={() => setIsPinUnlocked(false)}
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNavigation
+        activeSection={activeSection}
+        onSelectSection={handleSelectSection}
+        onOpenMore={() => setIsMobileDrawerOpen(true)}
+      />
+
+      {/* Headerless Scrollable Main Canvas */}
+      <div className={`app-workspace ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+        {/* Mobile Horizontal Secondary Tabs */}
+        <MobileSecondaryTabs
+          activeSection={activeSection}
+          activeSubTab={activeSubTab}
+          onSelectSubTab={handleSelectSubTab}
         />
 
         <main className="app-main-content">
-          {/* Compact Secondary Bar (Tablet & Mobile only) */}
-          <CompactSubNavBar
-            activeSection={activeSection}
-            activeSubTab={activeSubTab}
-            onSelectSubTab={handleSelectSubTab}
-          />
+          {/* Clean Inline Page Heading (matches reference image, no persistent header bar) */}
+          <div className="page-inline-header">
+            <div className="page-inline-title-wrap">
+              <button
+                type="button"
+                className="nested-icon-btn"
+                onClick={handleMenuToggle}
+                title="Toggle sidebar"
+                aria-label="Toggle sidebar"
+              >
+                <Menu size={18} />
+              </button>
+              <h1 className="page-inline-title">
+                {activeNavConfig.label}
+                {activeSubConfig && (
+                  <span className="page-inline-sub">{activeSubConfig.label}</span>
+                )}
+              </h1>
+            </div>
+
+            <button
+              type="button"
+              className="btn-primary mobile-quick-add"
+              onClick={() => setIsAddModalOpen(true)}
+              style={{ padding: '7px 12px', fontSize: '0.8rem' }}
+            >
+              <Plus size={15} /> Log
+            </button>
+          </div>
 
           {/* Offline Notice (Web PWA only) */}
           {!offlineMobile && !isOnline && (
@@ -697,14 +754,7 @@ const DashboardContent: React.FC = () => {
 
           {/* ==================== 1. OVERVIEW ==================== */}
           {activeSection === 'overview' && activeSubTab === 'trend' && (
-            <>
-              <SmartAlertsBar
-                records={records}
-                goal={goal}
-                unit={unit}
-                extras={extras}
-                heightCm={effectiveHeightCm}
-              />
+            <div className="section-stack">
               <ForecastAnalyticsReport
                 records={records}
                 goal={goal}
@@ -715,37 +765,48 @@ const DashboardContent: React.FC = () => {
                 activeView="trend"
               />
               <WeightGoalChart records={records} goal={goal} unit={unit} />
-            </>
+              <SmartAlertsBar
+                records={records}
+                goal={goal}
+                unit={unit}
+                extras={extras}
+                heightCm={effectiveHeightCm}
+              />
+            </div>
           )}
 
           {activeSection === 'overview' && activeSubTab === 'velocity' && (
-            <ForecastAnalyticsReport
-              records={records}
-              goal={goal}
-              unit={unit}
-              defaultHeightCm={effectiveHeightCm}
-              medicationProfile={extras.medicationProfile}
-              onUpdateMedicationProfile={handleUpdateMedicationProfile}
-              activeView="velocity"
-            />
+            <div className="section-stack">
+              <ForecastAnalyticsReport
+                records={records}
+                goal={goal}
+                unit={unit}
+                defaultHeightCm={effectiveHeightCm}
+                medicationProfile={extras.medicationProfile}
+                onUpdateMedicationProfile={handleUpdateMedicationProfile}
+                activeView="velocity"
+              />
+            </div>
           )}
 
           {activeSection === 'overview' && activeSubTab === 'forecast' && (
-            <ForecastAnalyticsReport
-              records={records}
-              goal={goal}
-              unit={unit}
-              defaultHeightCm={effectiveHeightCm}
-              medicationProfile={extras.medicationProfile}
-              onUpdateMedicationProfile={handleUpdateMedicationProfile}
-              activeView="forecast"
-            />
+            <div className="section-stack">
+              <ForecastAnalyticsReport
+                records={records}
+                goal={goal}
+                unit={unit}
+                defaultHeightCm={effectiveHeightCm}
+                medicationProfile={extras.medicationProfile}
+                onUpdateMedicationProfile={handleUpdateMedicationProfile}
+                activeView="forecast"
+              />
+            </div>
           )}
 
           {/* ==================== 2. PERSONAL ==================== */}
           {activeSection === 'personal' && activeSubTab === 'goals' && (
-            <>
-              <div style={{ marginBottom: '20px' }} className="privacy-sensitive">
+            <div className="section-stack">
+              <div className="privacy-sensitive">
                 <GoalProgressCard
                   goal={goal}
                   currentRecord={latestRecord}
@@ -760,11 +821,11 @@ const DashboardContent: React.FC = () => {
                   unit={unit}
                 />
               </div>
-            </>
+            </div>
           )}
 
           {activeSection === 'personal' && activeSubTab === 'composition' && (
-            <>
+            <div className="section-stack">
               <AnalyticsCharts records={records} unit={unit} />
               <ForecastAnalyticsReport
                 records={records}
@@ -775,87 +836,101 @@ const DashboardContent: React.FC = () => {
                 onUpdateMedicationProfile={handleUpdateMedicationProfile}
                 activeView="muscle"
               />
-            </>
+            </div>
           )}
 
           {activeSection === 'personal' && activeSubTab === 'tdee' && (
-            <Glp1WellnessTab
-              extras={extras}
-              onUpdateExtras={handleUpdateExtras}
-              latestRecord={latestRecord}
-              goal={goal}
-              unit={unit}
-              heightCm={effectiveHeightCm}
-              activeSubTab="tdee"
-            />
+            <div className="section-stack">
+              <Glp1WellnessTab
+                extras={extras}
+                onUpdateExtras={handleUpdateExtras}
+                latestRecord={latestRecord}
+                goal={goal}
+                unit={unit}
+                heightCm={effectiveHeightCm}
+                activeSubTab="tdee"
+              />
+            </div>
           )}
 
           {activeSection === 'personal' && activeSubTab === 'measurements' && (
-            <Glp1WellnessTab
-              extras={extras}
-              onUpdateExtras={handleUpdateExtras}
-              latestRecord={latestRecord}
-              goal={goal}
-              unit={unit}
-              heightCm={effectiveHeightCm}
-              activeSubTab="measurements"
-            />
+            <div className="section-stack">
+              <Glp1WellnessTab
+                extras={extras}
+                onUpdateExtras={handleUpdateExtras}
+                latestRecord={latestRecord}
+                goal={goal}
+                unit={unit}
+                heightCm={effectiveHeightCm}
+                activeSubTab="measurements"
+              />
+            </div>
           )}
 
           {/* ==================== 3. GLP-1 ==================== */}
           {activeSection === 'glp1' && activeSubTab === 'shots' && (
-            <Glp1WellnessTab
-              extras={extras}
-              onUpdateExtras={handleUpdateExtras}
-              latestRecord={latestRecord}
-              goal={goal}
-              unit={unit}
-              heightCm={effectiveHeightCm}
-              activeSubTab="shots"
-            />
+            <div className="section-stack">
+              <Glp1WellnessTab
+                extras={extras}
+                onUpdateExtras={handleUpdateExtras}
+                latestRecord={latestRecord}
+                goal={goal}
+                unit={unit}
+                heightCm={effectiveHeightCm}
+                activeSubTab="shots"
+              />
+            </div>
           )}
 
           {activeSection === 'glp1' && activeSubTab === 'symptoms' && (
-            <Glp1WellnessTab
-              extras={extras}
-              onUpdateExtras={handleUpdateExtras}
-              latestRecord={latestRecord}
-              goal={goal}
-              unit={unit}
-              heightCm={effectiveHeightCm}
-              activeSubTab="symptoms"
-            />
+            <div className="section-stack">
+              <Glp1WellnessTab
+                extras={extras}
+                onUpdateExtras={handleUpdateExtras}
+                latestRecord={latestRecord}
+                goal={goal}
+                unit={unit}
+                heightCm={effectiveHeightCm}
+                activeSubTab="symptoms"
+              />
+            </div>
           )}
 
           {activeSection === 'glp1' && activeSubTab === 'dose' && (
-            <ForecastAnalyticsReport
-              records={records}
-              goal={goal}
-              unit={unit}
-              defaultHeightCm={effectiveHeightCm}
-              medicationProfile={extras.medicationProfile}
-              onUpdateMedicationProfile={handleUpdateMedicationProfile}
-              activeView="dose"
-            />
+            <div className="section-stack">
+              <ForecastAnalyticsReport
+                records={records}
+                goal={goal}
+                unit={unit}
+                defaultHeightCm={effectiveHeightCm}
+                medicationProfile={extras.medicationProfile}
+                onUpdateMedicationProfile={handleUpdateMedicationProfile}
+                activeView="dose"
+              />
+            </div>
           )}
 
           {/* ==================== 4. PHOTOS ==================== */}
           {activeSection === 'photos' && (
-            <ProgressPhotosTab
-              latestRecord={latestRecord}
-              unit={unit}
-              activeSubTab={activeSubTab === 'saved' ? 'saved' : 'timeline'}
-            />
+            <div className="section-stack">
+              <ProgressPhotosTab
+                latestRecord={latestRecord}
+                unit={unit}
+                activeSubTab={activeSubTab === 'saved' ? 'saved' : 'timeline'}
+              />
+            </div>
           )}
 
           {/* ==================== 5. HISTORY ==================== */}
           {activeSection === 'history' && (
-            <DataTable
-              records={records}
-              unit={unit}
-              onDeleteRecord={handleDeleteRecord}
-              viewMode={activeSubTab === 'milestones' ? 'milestones' : 'log'}
-            />
+            <div className="section-stack">
+              <DataTable
+                records={records}
+                unit={unit}
+                onDeleteRecord={handleDeleteRecord}
+                viewMode={activeSubTab === 'milestones' ? 'milestones' : 'log'}
+              />
+            </div>
           )}
 
           {/* Subtle Footer */}

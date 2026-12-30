@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Plus,
@@ -23,6 +23,7 @@ import {
   User as UserIcon,
   Lock,
   ChevronDown,
+  Menu,
 } from 'lucide-react';
 import { ThemeMode, UnitSystem, WeightRecord } from '../types/health';
 import { LocalProfile } from '../utils/localProfiles';
@@ -53,6 +54,9 @@ interface HeaderProps {
   activeLocalProfile?: LocalProfile | null;
   onOpenLocalProfileModal?: () => void;
   onLockProfile?: () => void;
+  activeSectionLabel: string;
+  activeSubTabLabel?: string;
+  onOpenMobileMenu?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -80,10 +84,28 @@ export const Header: React.FC<HeaderProps> = ({
   activeLocalProfile = null,
   onOpenLocalProfileModal,
   onLockProfile,
+  activeSectionLabel,
+  activeSubTabLabel,
+  onOpenMobileMenu,
 }) => {
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  const dateRangeLabel = useMemo(() => {
+    if (records.length === 0) return null;
+    const sorted = [...records].sort(
+      (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
+    );
+    const fmt = (s: string) => {
+      const d = new Date(s.replace(' ', 'T'));
+      if (isNaN(d.getTime())) return s.slice(0, 10);
+      return d.toLocaleDateString(undefined, { month: 'short', year: '2-digit' });
+    };
+    const first = fmt(sorted[0].startTime);
+    const last = fmt(sorted[sorted.length - 1].startTime);
+    return first === last ? `${first} • ${records.length} logs` : `${first} – ${last} • ${records.length} logs`;
+  }, [records]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -127,13 +149,23 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="app-header-sticky">
       <div className="app-header-bar">
-        {/* Left: Brand + Status */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>
+        {/* LEFT SECTION — Mobile Menu + Brand Identity */}
+        <div className="header-brand-group">
+          {onOpenMobileMenu && (
+            <button
+              type="button"
+              className="btn-secondary mobile-menu-btn"
+              onClick={onOpenMobileMenu}
+              aria-label="Open Navigation Menu"
+            >
+              <Menu size={19} />
+            </button>
+          )}
           <div
             style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '11px',
+              width: '34px',
+              height: '34px',
+              borderRadius: '10px',
               background: 'var(--accent)',
               display: 'flex',
               alignItems: 'center',
@@ -142,11 +174,11 @@ export const Header: React.FC<HeaderProps> = ({
               flexShrink: 0,
             }}
           >
-            <Activity size={19} />
+            <Activity size={18} />
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '9px', flexWrap: 'wrap' }}>
-            <h1 style={{ fontSize: '1.12rem', fontWeight: 800, color: 'var(--text-main)', lineHeight: 1 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h1 style={{ fontSize: '1.08rem', fontWeight: 800, color: 'var(--text-main)', lineHeight: 1 }}>
               FitPulse
             </h1>
             {offlineMobileMode ? (
@@ -156,7 +188,7 @@ export const Header: React.FC<HeaderProps> = ({
                   display: 'inline-flex',
                   alignItems: 'center',
                   padding: '3px 8px',
-                  fontSize: '0.68rem',
+                  fontSize: '0.67rem',
                   fontWeight: 700,
                   color: 'var(--accent)',
                 }}
@@ -173,9 +205,9 @@ export const Header: React.FC<HeaderProps> = ({
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '5px',
+                  gap: '4px',
                   padding: '3px 8px',
-                  fontSize: '0.68rem',
+                  fontSize: '0.67rem',
                   fontWeight: 700,
                   cursor: isOnline && pendingSyncCount > 0 && !isSyncing ? 'pointer' : 'default',
                   color: !isOnline
@@ -194,19 +226,19 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 {!isOnline ? (
                   <>
-                    <WifiOff size={12} /> Offline{pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ''}
+                    <WifiOff size={11} /> Offline{pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ''}
                   </>
                 ) : isSyncing ? (
                   <>
-                    <RefreshCw size={12} /> Syncing
+                    <RefreshCw size={11} /> Syncing
                   </>
                 ) : pendingSyncCount > 0 ? (
                   <>
-                    <RefreshCw size={12} /> Sync {pendingSyncCount}
+                    <RefreshCw size={11} /> Sync {pendingSyncCount}
                   </>
                 ) : (
                   <>
-                    <Cloud size={12} /> {user ? 'Synced' : 'Preview'}
+                    <Cloud size={11} /> {user ? 'Synced' : 'Preview'}
                   </>
                 )}
               </button>
@@ -214,8 +246,24 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* Right: Primary Action, Grouped Tools Dropdown, Profile/Auth */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        {/* MIDDLE SECTION — Live Contextual Breadcrumb & Date Range */}
+        <div className="header-context-group" aria-label="Current Section">
+          <div className="header-breadcrumb">
+            <span className="header-breadcrumb-section">{activeSectionLabel}</span>
+            {activeSubTabLabel && (
+              <>
+                <span className="header-breadcrumb-sep">/</span>
+                <span className="header-breadcrumb-sub">{activeSubTabLabel}</span>
+              </>
+            )}
+          </div>
+          {dateRangeLabel && (
+            <span className="header-context-meta">{dateRangeLabel}</span>
+          )}
+        </div>
+
+        {/* RIGHT SECTION — Application Actions */}
+        <div className="header-actions-group">
           <button className="btn-primary" onClick={onOpenAddModal}>
             <Plus size={16} /> <span>Add Log</span>
           </button>
