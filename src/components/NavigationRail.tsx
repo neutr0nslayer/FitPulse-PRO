@@ -43,12 +43,13 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Wrench,
+  Home,
 } from 'lucide-react';
 import { ThemeMode, UnitSystem, WeightRecord } from '../types/health';
 import { LocalProfile } from '../utils/localProfiles';
 import { useAuth } from '../context/AuthContext';
 
-export type MainSectionId = 'overview' | 'personal' | 'glp1' | 'photos' | 'history';
+export type MainSectionId = 'home' | 'overview' | 'personal' | 'glp1' | 'photos' | 'history';
 
 export interface SubNavItem {
   id: string;
@@ -65,6 +66,12 @@ export interface MainNavConfig {
 
 /** Single source of truth for Nested Sidebar & Mobile Navigation */
 export const NAV_STRUCTURE: MainNavConfig[] = [
+  {
+    id: 'home',
+    label: 'Home',
+    icon: <Home size={17} />,
+    subItems: [],
+  },
   {
     id: 'overview',
     label: 'Overview',
@@ -241,9 +248,14 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
     onCloseMobile();
   };
 
-  // Clicking a parent section title ONLY expands/collapses its accordion — does NOT navigate immediately
-  const handleParentClick = (sectionId: MainSectionId) => {
-    setExpandedSection((prev) => (prev === sectionId ? '' : sectionId));
+  // Clicking a parent section title ONLY expands/collapses its accordion — unless it has no subItems (like Home)
+  const handleParentClick = (section: MainNavConfig) => {
+    if (section.subItems.length === 0) {
+      onSelectSection(section.id);
+      onCloseMobile();
+      return;
+    }
+    setExpandedSection((prev) => (prev === section.id ? '' : section.id));
   };
 
   const sidebarContent = (isDrawer: boolean) => (
@@ -299,18 +311,21 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
                 <button
                   type="button"
                   className={`nested-parent-btn ${isActiveSection ? 'active' : ''}`}
-                  onClick={() => handleParentClick(section.id)}
-                  aria-expanded={isExpanded}
+                  onClick={() => handleParentClick(section)}
+                  aria-expanded={section.subItems.length > 0 ? isExpanded : undefined}
                 >
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
                     <span className="nested-parent-icon">{section.icon}</span>
                     <span>{section.label}</span>
                   </span>
-                  <span className={`nested-chevron ${isExpanded ? 'open' : ''}`}>
-                    <ChevronRight size={15} />
-                  </span>
+                  {section.subItems.length > 0 && (
+                    <span className={`nested-chevron ${isExpanded ? 'open' : ''}`}>
+                      <ChevronRight size={15} />
+                    </span>
+                  )}
                 </button>
 
+                {section.subItems.length > 0 && (
                 <div className={`nested-accordion ${isExpanded ? 'open' : ''}`}>
                   <div className="nested-accordion-inner">
                     <div className="nested-children-tree">
@@ -337,6 +352,7 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
                     </div>
                   </div>
                 </div>
+                )}
               </div>
             );
           })}
@@ -617,6 +633,8 @@ export const MobileSecondaryTabs: React.FC<MobileSecondaryTabsProps> = ({
     activeRef.current?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   }, [activeSection, activeSubTab]);
 
+  if (currentConfig.subItems.length === 0) return null;
+
   return (
     <div className="mobile-secondary-bar" role="tablist" aria-label={`${currentConfig.label} Subsections`}>
       <div className="mobile-secondary-track">
@@ -654,8 +672,8 @@ export const MobileBottomNavigation: React.FC<MobileBottomNavigationProps> = ({
   onSelectSection,
   onOpenMore,
 }) => {
-  const primaryThree = NAV_STRUCTURE.slice(0, 3);
-  const isMoreActive = activeSection === 'photos' || activeSection === 'history';
+  const primaryThree = NAV_STRUCTURE.filter((n) => n.id !== 'home').slice(0, 3); // Overview, Personal, GLP-1
+  const isMoreActive = activeSection === 'home' || activeSection === 'photos' || activeSection === 'history';
 
   return (
     <nav className="nav-mobile-bottom" aria-label="Mobile Quick Navigation">

@@ -134,18 +134,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
         </div>
 
         {/* Tab Toggle */}
-        <div className="pill-selector" style={{ marginBottom: '20px' }}>
+        <div className="pill-selector" style={{ width: '100%', marginBottom: '20px' }}>
           <button
+            type="button"
             className={`pill-btn ${mode === 'login' ? 'active' : ''}`}
             onClick={() => { setMode('login'); setError(null); }}
-            style={{ flex: 1, textAlign: 'center' }}
+            style={{ flex: 1, justifyContent: 'center', whiteSpace: 'nowrap' }}
           >
             Log In
           </button>
           <button
+            type="button"
             className={`pill-btn ${mode === 'signup' ? 'active' : ''}`}
             onClick={() => { setMode('signup'); setError(null); }}
-            style={{ flex: 1, textAlign: 'center' }}
+            style={{ flex: 1, justifyContent: 'center', whiteSpace: 'nowrap' }}
           >
             Sign Up
           </button>
@@ -328,13 +330,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
 
         {/* Demo Account Quick Access */}
         {mode === 'login' && (
-          <div style={{ marginTop: '18px', paddingTop: '14px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', textAlign: 'center' }}>
+          <div style={{ marginTop: '18px', paddingTop: '14px', borderTop: '1px solid var(--border-subtle)', textAlign: 'center' }}>
             <button
               type="button"
               onClick={handleDemoLogin}
               disabled={isSubmitting}
               className="btn-secondary"
-              style={{ width: '100%', justifyContent: 'center', fontSize: '0.85rem', color: '#06b6d4', background: 'rgba(6, 182, 212, 0.1)' }}
+              style={{ width: '100%', justifyContent: 'center', fontSize: '0.85rem', color: 'var(--accent)' }}
             >
               <Sparkles size={16} /> Try Demo Account (Instant Access)
             </button>

@@ -78,6 +78,7 @@ import { CsvImportModal } from './components/CsvImportModal';
 import { RemindersModal } from './components/RemindersModal';
 import { LocalProfileModal } from './components/LocalProfileModal';
 import { PinLockScreen } from './components/PinLockScreen';
+import { HomePage } from './components/HomePage';
 import { WifiOff, Plus } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -113,6 +114,7 @@ const DashboardContent: React.FC = () => {
   const [activeSubTab, setActiveSubTab] = useState<string>(getDefaultSubTab('overview'));
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState<boolean>(false);
+  const [isDemoPreview, setIsDemoPreview] = useState<boolean>(false);
 
   const [records, setRecords] = useState<WeightRecord[]>([]);
   const [goal, setGoal] = useState<GoalTarget>({ startWeight: 104.5, targetWeight: 76, startDate: '2026-07-01', unit: 'kg' });
@@ -634,6 +636,32 @@ const DashboardContent: React.FC = () => {
     );
   }
 
+  // Logged-out Web/Online users see the clean data-free HomePage (with Login/SignUp & optional Demo Preview)
+  if (!offlineMobile && !authLoading && !user && !isDemoPreview) {
+    return (
+      <>
+        <HomePage
+          isAuthenticated={false}
+          standalone={true}
+          theme={theme}
+          onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+          onOpenLogin={() => openAuthModalWithMode('login')}
+          onOpenSignup={() => openAuthModalWithMode('signup')}
+          onEnterDemoPreview={() => {
+            setIsDemoPreview(true);
+            setActiveSection('overview');
+            setActiveSubTab('trend');
+          }}
+        />
+        <AuthModal
+          isOpen={isAuthModalOpen}
+          onClose={() => setIsAuthModalOpen(false)}
+          initialMode={authMode}
+        />
+      </>
+    );
+  }
+
   const activeNavConfig = NAV_STRUCTURE.find((s) => s.id === activeSection) || NAV_STRUCTURE[0];
   const activeSubConfig = activeNavConfig.subItems.find((sub) => sub.id === activeSubTab);
 
@@ -735,6 +763,19 @@ const DashboardContent: React.FC = () => {
                 {pendingSyncCount > 0 ? ` (${pendingSyncCount} queued).` : '.'}
               </span>
             </div>
+          )}
+
+          {/* ==================== 0. HOME (Data-Free Overview) ==================== */}
+          {activeSection === 'home' && (
+            <HomePage
+              isAuthenticated={Boolean(user) || offlineMobile}
+              standalone={false}
+              theme={theme}
+              onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              onOpenLogin={() => openAuthModalWithMode('login')}
+              onOpenSignup={() => openAuthModalWithMode('signup')}
+              onGoToDashboard={() => handleSelectSectionAndSubTab('overview', 'trend')}
+            />
           )}
 
           {/* ==================== 1. OVERVIEW ==================== */}
