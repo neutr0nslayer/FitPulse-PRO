@@ -1,104 +1,129 @@
-# 🏋️ FitPulse PRO — Centralized Health & Weight Analytics Dashboard
+# FitPulse PRO — Health, Weight & GLP-1 Analytics Dashboard (PWA + Android APKs)
 
-**FitPulse PRO** is a full-stack, mobile-friendly health and weight tracking web application built with **React**, **TypeScript**, **Vite**, **Express**, and **SQLite**. It features centralized multi-user authentication, customizable user profiles (with default height configuration for automated BMI tracking), interactive Chart.js graphs, goal trajectory monitoring, and CSV export/import capabilities.
+**FitPulse PRO** is an offline-capable, neumorphic health, weight, BMI, and GLP-1 analytics platform built with **React 19**, **TypeScript**, **Vite**, **Chart.js**, **Express**, **SQLite**, and **Capacitor (Android)**.
 
----
-
-## ✨ Features
-
-- 🔐 **Centralized User Authentication**: Full Sign Up and Log In system powered by JWT tokens & Bcrypt password hashing. Includes a 1-click **Demo Account** (`demo@fitpulse.pro` / `password123`) for instant preview.
-- 📐 **Default Height & Automated BMI**: Set your default height during signup or in User Settings. Heights automatically pre-fill new weigh-in logs and calculate accurate BMI values dynamically.
-- 📊 **Interactive Analytics & Graphs**: Superimposed Weight & BMI trends with target benchmark lines and timeframe selectors (1D, 1W, 1M, 1Y, ALL). Includes body fat %, muscle mass, and water weight composition breakdowns.
-- 🎯 **Goal Progress Tracking**: Visual progress card displaying weight lost, remaining target weight, daily progress velocity, and estimated completion date.
-- 📥 **CSV Export & Import**: Export your complete health log to CSV or import weight exports (including Samsung Health CSV format) into your centralized user account.
-- 📱 **Mobile & Tablet Responsive**: Responsive glassmorphic UI optimized for mobile touch targets, phones, tablets, and desktop displays.
-- 🗄️ **Multi-User Backend Persistence**: Centralized SQLite database isolating user records, weight goals, and unit preferences (kg/lbs) per account.
+It ships as a **Web PWA with automatic online sync** plus **two side-by-side Android APKs**:
+- **FitPulse Pro (Offline APK)** — 100% offline on-device app, no account/auth required, multi-profile support with optional **4-digit numeric PIN lock**.
+- **FitPulse Pro Cloud (Online APK)** — Connected to your Express + SQLite backend with JWT authentication, offline-first sync queue, and a configurable **Online Server URL**.
 
 ---
 
-## 🛠️ Technology Stack
+## Screenshots
 
-- **Frontend**: React 19, TypeScript, Vite, Chart.js, `react-chartjs-2`, Lucide Icons, Glassmorphism Vanilla CSS
-- **Backend**: Node.js, Express, SQLite3, JSON Web Tokens (`jsonwebtoken`), `bcryptjs`, CORS
-- **Dev Tools & Deployment**: `concurrently`, Docker, Docker Compose, Nginx
+### Desktop — Dark Emerald Neumorphism & Nested Accordion Sidebar
+![FitPulse Pro Desktop Overview](docs/screenshots/desktop-overview.png)
+
+### Mobile — Responsive Horizontal Tabs & Bottom Navigation
+<p align="center">
+  <img src="docs/screenshots/mobile-overview.png" alt="FitPulse Pro Mobile View" width="320" />
+</p>
 
 ---
 
-## 🚀 Getting Started
+## Download Android APKs
+
+| App | Package ID | Mode | Download |
+| :--- | :--- | :--- | :--- |
+| **FitPulse Pro (Offline)** | `pro.fitpulse.offline` | 100% offline, no login, local profiles + optional 4-digit PIN | [Download FitPulse-Pro-Offline.apk](https://github.com/neutr0nslayer/Weight-Tracker/raw/main/releases/FitPulse-Pro-Offline.apk) |
+| **FitPulse Pro Cloud (Online)** | `pro.fitpulse.online` | Syncs with your online backend (LAN HTTP or hosted HTTPS) | [Download FitPulse-Pro-Online.apk](https://github.com/neutr0nslayer/Weight-Tracker/raw/main/releases/FitPulse-Pro-Online.apk) |
+
+> Both APKs use distinct Android package IDs and icons so they can be installed **side-by-side** on the same device.
+
+---
+
+## Key Features
+
+- **Neumorphic Dark Emerald & Soft Sage Themes:** High-contrast Dark (`#17251F` / `#20332A` / `#66B58B`) and Soft Light (`#DDEBE5` / `#E8F1EC` / `#477D68`) themes with 1-click **Privacy Blur Mode**.
+- **Collapsible Nested Sidebar Navigation:** Expandable accordion sections (**Overview**, **Personal**, **GLP-1**, **Photos**, **History**, **Tools**) with **Settings** anchored above Account/Login, smooth animations, and responsive mobile drawer + horizontal tabs + bottom navigation.
+- **Weight Trajectory, Velocity & Dynamic Multi-Model Forecast:**
+  - 14-day rolling average, milestone markers, and shaded **BMI Classification Zones**.
+  - Monthly weight lost bars, trailing 4-week velocity with healthy-pace band, and weekly loss moving average.
+  - **Dynamic Forecast Horizon** (`6M`, `12M`, `18M`, `24M`, `30M`, `36M`, or custom `1–60` months) comparing Physiological Exponential Decay (with 95% confidence band), 60-day Momentum, Polynomial Degree 2 (Ridge), and Full-History Linear Regression, plus **30-day out-of-sample backtesting**, **Milestone ETAs**, and an interactive **What-If Simulator**.
+- **GLP-1 (Ozempic / Mounjaro) Suite:**
+  - Current medication & dose (`mg`) selector with **Next Dose Upgrade Window** forecast (`0.80` & `0.50 kg/wk` decay reset triggers).
+  - **Weekly Shot Log & Injection Site Rotation Tracker** with auto-suggested least-recently-used site and next-shot countdown.
+  - **Side-Effect & Appetite Journal** (nausea, fatigue, appetite control, energy) with trend chart.
+- **Personal Health & Body Composition:**
+  - **Goal Progress** with previous-log delta, **4-card KPI strip** (BMI, Body Fat, Muscle Mass, Total Body Water), and **Muscle Mass Preservation Monitor**.
+  - **Adaptive TDEE, Muscle-Preserving Protein & Hydration Calculator** (Mifflin-St Jeor).
+  - **Body Measurements & Non-Scale Victories** (waist, hip, chest, neck + Waist-to-Height Ratio).
+  - **Private Offline Progress Photos** stored 100% locally in IndexedDB with an interactive **Before/After Comparison Slider**.
+- **Tools & Data Portability:**
+  - **Smart-Scale CSV Importer** (auto-detects Samsung Health, Apple Health, Google Fit, Withings, Renpho, and generic CSVs with preview) + CSV Export.
+  - **1-Click Printable / PDF Clinician Progress Report**.
+  - **PWA Shot-Day & Weigh-In Reminders** + **Offline-First Background Sync Queue**.
+
+---
+
+## How to Run the Online App (Web + Online Android APK)
 
 ### Prerequisites
+- [Node.js](https://nodejs.org/) v18+ and npm v9+
 
-- [Node.js](https://nodejs.org/) v18.0.0 or higher
-- [npm](https://www.npmjs.com/) v9.0.0 or higher
-
-### Installation
-
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/neutr0nslayer/Weight-Tracker.git
-   cd Weight-Tracker
-   ```
-
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-
-### Running Locally
-
-Start both the Express REST API server and the Vite development server concurrently:
-
+### 1. Run Locally (Web Dashboard + Express API Backend)
 ```bash
+git clone https://github.com/neutr0nslayer/Weight-Tracker.git
+cd Weight-Tracker
+npm install
 npm run dev:all
 ```
+- **Web Dashboard (Vite):** `http://localhost:3000`
+- **Backend API (Express + SQLite):** `http://localhost:3001`
 
-- **Frontend Web Dashboard**: [http://localhost:3000](http://localhost:3000)
-- **API Backend Server**: [http://localhost:3001](http://localhost:3001)
+### 2. Connect the Online Android APK (`FitPulse-Pro-Online.apk`)
+1. Start the backend on your PC (`npm run dev:all` or `npm run server`) or deploy it with Docker (`docker-compose up --build -d`).
+2. Find your PC's local Wi-Fi IP address (e.g. run `ipconfig` on Windows → IPv4 Address, such as `192.168.1.2`), or use your hosted HTTPS server URL.
+3. Make sure your Android phone is on the **same Wi-Fi network** (for local LAN) and Windows Firewall allows inbound TCP on port `3001` (or `8085` for Docker).
+4. Open **FitPulse Pro Cloud** on your Android phone → tap **Log In / Sign Up** in the sidebar.
+5. Enter your **Online Server URL** at the top of the auth modal:
+   - Local PC dev server: `http://<YOUR_PC_IP>:3001` (e.g. `http://192.168.1.2:3001`)
+   - Docker deployment: `http://<YOUR_SERVER_IP>:8085`
+   - Cloud HTTPS deployment: `https://your-domain.com`
+6. Sign up or log in — all records, goals, GLP-1 logs, symptoms, and measurements sync automatically whenever online (and queue locally when offline).
 
-#### Individual Commands:
-- `npm run dev`: Start Vite dev server only (port 3000)
-- `npm run server`: Start Express backend API server only (port 3001)
-- `npm run build`: Build production bundle with TypeScript check
-
----
-
-## 🔌 API Endpoints Summary
-
-### Auth Routes
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/auth/signup` | Register a new account (`name`, `email`, `password`, `defaultHeightCm`, `unitPreference`, `startWeight`, `targetWeight`) |
-| `POST` | `/api/auth/login` | Authenticate user & issue JWT token |
-| `GET` | `/api/auth/me` | Fetch active user profile |
-| `PUT` | `/api/auth/settings` | Update user settings (display name, default height, unit system) |
-
-### Records & Goal Routes
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/records` | Get all weight records for logged-in user |
-| `POST` | `/api/records` | Add or update a weight record |
-| `DELETE` | `/api/records/:id` | Delete a weight record by ID |
-| `POST` | `/api/records/import` | Bulk import weight records from CSV |
-| `GET` | `/api/goal` | Get active user weight goal |
-| `PUT` | `/api/goal` | Update user weight goal target |
-
----
-
-## 🐳 Docker Deployment
-
-The application includes a production-ready, full-stack container setup running the Express REST API, SQLite database with persistent Docker volume storage, and the React frontend bundle.
-
-To build and launch the container with Docker Compose:
-
+### 3. Docker Production Deployment
 ```bash
 docker-compose up --build -d
 ```
-
-- **Dashboard & API URL**: [http://localhost:8085](http://localhost:8085)
-- **Data Persistence**: SQLite database is automatically persisted in the `fitpulse-data` Docker volume (`/app/data/health_tracker.db`).
+- **Dashboard & API URL:** `http://localhost:8085`
+- **SQLite Persistence:** Stored in the `fitpulse-data` Docker volume (`/app/data/health_tracker.db`).
 
 ---
 
-## 📄 License
+## Rebuilding the Android APKs
 
-This project is open source and available under the [MIT License](LICENSE).
+```powershell
+# 1. Offline APK (no auth, local profiles + optional 4-digit PIN)
+npm run build:mobile
+npx cap sync android
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+cd android; .\gradlew.bat assembleDebug
+
+# 2. Online Cloud APK (connected to backend API)
+npm run build:mobile-online
+# Copy dist-mobile-online -> android-online/app/src/main/assets/public, then:
+cd android-online; .\gradlew.bat assembleDebug
+```
+
+---
+
+## API Endpoints Summary
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `POST` | `/api/auth/signup` | Register a new account |
+| `POST` | `/api/auth/login` | Authenticate & issue JWT token |
+| `GET` | `/api/auth/me` | Fetch active user profile |
+| `PUT` | `/api/auth/settings` | Update display name, default height, unit system |
+| `GET` / `POST` | `/api/records` | List or upsert weight & body composition records |
+| `DELETE` | `/api/records/:id` | Delete a weight record |
+| `POST` | `/api/records/import` | Bulk import CSV records |
+| `GET` / `PUT` | `/api/goal` | Fetch or update weight goal |
+| `GET` / `PUT` | `/api/extras` | Sync GLP-1 medication profile, shots, symptoms, measurements, reminders & TDEE |
+
+---
+
+## License
+
+MIT License — see [LICENSE](LICENSE).

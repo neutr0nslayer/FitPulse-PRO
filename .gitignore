@@ -18,6 +18,7 @@ android-online/
 .gradle/
 local.properties
 *.apk
+!releases/*.apk
 *.aab
 *.ap_
 *.dex
