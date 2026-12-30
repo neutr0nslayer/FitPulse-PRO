@@ -133,10 +133,28 @@ export const ForecastAnalyticsReport: React.FC<ForecastAnalyticsReportProps> = (
   onUpdateMedicationProfile,
   activeView,
 }) => {
+  // Dynamic Forecast Horizon (6-month increments + custom XX months)
+  const [forecastMonths, setForecastMonths] = useState<number>(18);
+  const [customMonthsInput, setCustomMonthsInput] = useState<string>('18');
+
   const analytics = useMemo(
-    () => computeReportAnalytics(records, goal, defaultHeightCm),
-    [records, goal, defaultHeightCm]
+    () => computeReportAnalytics(records, goal, defaultHeightCm, forecastMonths),
+    [records, goal, defaultHeightCm, forecastMonths]
   );
+
+  const handleSelectPresetMonths = (m: number) => {
+    setForecastMonths(m);
+    setCustomMonthsInput(String(m));
+  };
+
+  const handleCustomMonthsChange = (raw: string) => {
+    const cleaned = raw.replace(/\D/g, '').slice(0, 2);
+    setCustomMonthsInput(cleaned);
+    const num = parseInt(cleaned, 10);
+    if (!isNaN(num) && num >= 1 && num <= 60) {
+      setForecastMonths(num);
+    }
+  };
 
   // What-If Simulator State
   const [simPaceKgWk, setSimPaceKgWk] = useState<number>(0.9);
@@ -802,7 +820,7 @@ export const ForecastAnalyticsReport: React.FC<ForecastAnalyticsReportProps> = (
           </div>
           <div>
             <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>
-              1. Weight Loss Trajectory, 14-Day Rolling Average &amp; BMI Zones
+              Weight Loss Trajectory, 14-Day Rolling Average &amp; BMI Zones
             </h3>
             <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
               Daily weigh-ins, 14-day smoothed trend, logged milestone diamonds, and shaded BMI classification bands
@@ -898,7 +916,7 @@ export const ForecastAnalyticsReport: React.FC<ForecastAnalyticsReportProps> = (
       {analytics.backtest.length > 0 && (
         <div className="glass-card" style={{ padding: '24px' }}>
           <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '6px' }}>
-            2. Modeling &amp; {analytics.backtestWindowDays}-Day Out-of-Sample Backtest
+            Modeling &amp; {analytics.backtestWindowDays}-Day Out-of-Sample Backtest
           </h3>
           <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '16px' }}>
             Four candidate models trained on history prior to the final {analytics.backtestWindowDays} days and evaluated strictly out-of-sample (sorted by lowest MAE):
@@ -932,20 +950,54 @@ export const ForecastAnalyticsReport: React.FC<ForecastAnalyticsReportProps> = (
         </div>
       )}
 
-      {/* SECTION 3: 1.5-Year Interactive Forecast + Milestone ETA Table */}
+      {/* SECTION 3: Dynamic Multi-Model Weight Forecast + Milestone ETA Table */}
       <div className="glass-card" style={{ padding: '24px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-          <div style={{ padding: '8px', borderRadius: '12px', background: 'rgba(16, 185, 129, 0.15)', color: '#10b981' }}>
-            <Calendar size={20} />
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '14px', marginBottom: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ padding: '8px', borderRadius: '12px', background: 'rgba(16, 185, 129, 0.15)', color: 'var(--accent)' }}>
+              <Calendar size={20} />
+            </div>
+            <div>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                Interactive {analytics.forecastMonths}-Month Weight Forecast
+              </h3>
+              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                Exponential Decay (asymptote {formatWeightValue(analytics.expParams.asymptoteKg, unit)} {unit}, half-life ~{Math.round(analytics.expParams.halfLifeDays)}d) projects{' '}
+                <strong style={{ color: 'var(--accent)' }}>{formatWeightValue(analytics.expParams.projected540dKg, unit)} {unit}</strong> in {analytics.forecastMonths} months.
+              </p>
+            </div>
           </div>
-          <div>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>
-              3. Interactive 1.5-Year Weight Forecast (Next 18 Months)
-            </h3>
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              Physiological Exponential Decay (asymptote {formatWeightValue(analytics.expParams.asymptoteKg, unit)} {unit}, half-life ~{Math.round(analytics.expParams.halfLifeDays)}d) projects{' '}
-              <strong style={{ color: '#10b981' }}>{formatWeightValue(analytics.expParams.projected540dKg, unit)} {unit}</strong> in 18 months. Click legend items to toggle bands or models.
-            </p>
+
+          {/* 6-Month Increment Presets + Custom XX Months Input */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div className="pill-selector">
+              {[6, 12, 18, 24, 30, 36].map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={`pill-btn ${forecastMonths === m ? 'active' : ''}`}
+                  onClick={() => handleSelectPresetMonths(m)}
+                  style={{ padding: '6px 10px', fontSize: '0.78rem' }}
+                >
+                  {m}M
+                </button>
+              ))}
+            </div>
+
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <input
+                type="number"
+                min={1}
+                max={60}
+                className="form-input"
+                value={customMonthsInput}
+                onChange={(e) => handleCustomMonthsChange(e.target.value)}
+                aria-label="Custom forecast months"
+                placeholder="XX"
+                style={{ width: '68px', height: '36px', textAlign: 'center', padding: '6px 8px', fontWeight: 700 }}
+              />
+              <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' }}>months</span>
+            </div>
           </div>
         </div>
 
@@ -1069,7 +1121,7 @@ export const ForecastAnalyticsReport: React.FC<ForecastAnalyticsReportProps> = (
             </div>
             <div>
               <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>
-                4. Next Dose Upgrade Window &amp; Decay Reset Forecast
+                Next Dose Upgrade Window &amp; Decay Reset Forecast
               </h3>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                 Select your current Ozempic or Mounjaro mg dose to forecast your optimal step-up window
@@ -1298,7 +1350,7 @@ export const ForecastAnalyticsReport: React.FC<ForecastAnalyticsReportProps> = (
               </div>
               <div>
                 <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>
-                  5. Muscle Mass Preservation Monitor
+                  Muscle Mass Preservation Monitor
                 </h3>
                 <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                   Fat Mass vs. Lean (Fat-Free) Mass trajectory to protect metabolic health during weight loss

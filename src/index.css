@@ -116,11 +116,22 @@ h1, h2, h3, h4, h5, h6 {
   background: var(--bg-card);
   border-right: 1px solid var(--border-subtle);
   box-shadow: 4px 0 18px rgba(0, 0, 0, 0.14);
-  transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.03s;
 }
 
+/* When collapsed, keep the top brand + toggle + Add Log card anchored at top-left */
 .nested-sidebar-desktop.collapsed {
-  transform: translateX(-100%);
+  bottom: auto;
+  top: 14px;
+  left: 14px;
+  width: 232px;
+  border-radius: 18px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--neu-raised);
+}
+
+.nested-sidebar-desktop.collapsed .nested-sidebar-inner {
+  padding: 14px;
 }
 
 .nested-sidebar-inner {
@@ -222,6 +233,51 @@ h1, h2, h3, h4, h5, h6 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Smooth accordion expand/collapse with minimal delay */
+.nested-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.04s,
+              opacity 0.2s ease 0.04s;
+}
+
+.nested-accordion.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.nested-accordion-inner {
+  overflow: hidden;
+}
+
+.nested-chevron {
+  display: inline-flex;
+  opacity: 0.65;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.03s;
+}
+
+.nested-chevron.open {
+  transform: rotate(90deg);
+  opacity: 0.95;
+}
+
+/* Smooth minimal-delay content transition when switching sections */
+@keyframes sectionReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.section-animate {
+  animation: sectionReveal 0.26s cubic-bezier(0.22, 1, 0.36, 1) 0.045s both;
 }
 
 /* Vertical guide line + indented children (like reference image) */
@@ -330,11 +386,15 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .nested-sidebar-footer {
-  padding-top: 12px;
+  padding-top: 10px;
   border-top: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+}
+
+.nested-settings-anchor {
+  margin-bottom: 4px;
 }
 
 .nested-sync-strip {
@@ -366,6 +426,13 @@ h1, h2, h3, h4, h5, h6 {
 .app-workspace.sidebar-collapsed {
   margin-left: 0;
   width: 100%;
+}
+
+/* Keep heading and cards strictly aligned to the same left edge when sidebar is collapsed */
+@media (min-width: 901px) and (max-width: 1460px) {
+  .app-workspace.sidebar-collapsed .app-main-content {
+    padding-left: 264px;
+  }
 }
 
 .app-main-content {
@@ -484,7 +551,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .mobile-quick-add {
-  display: none;
+  display: none !important;
 }
 
 /* Mobile-only elements hidden on Desktop */
@@ -801,7 +868,7 @@ table td {
   }
 
   .mobile-quick-add {
-    display: inline-flex;
+    display: inline-flex !important;
   }
 
   .glass-card {

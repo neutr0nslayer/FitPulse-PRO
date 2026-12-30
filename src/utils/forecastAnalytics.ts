@@ -83,6 +83,8 @@ export interface BmiZone {
 
 export interface ReportAnalytics {
   hasEnoughData: boolean;
+  forecastMonths: number;
+  forecastDays: number;
   startDate: string;
   endDate: string;
   totalDays: number;
@@ -323,8 +325,11 @@ function evalErrors(actual: number[], predicted: number[]): { mae: number; rmse:
 export function computeReportAnalytics(
   records: WeightRecord[],
   goal: GoalTarget,
-  defaultHeightCm = 178
+  defaultHeightCm = 178,
+  forecastMonths = 18
 ): ReportAnalytics {
+  const safeMonths = Math.max(1, Math.min(60, Math.round(forecastMonths || 18)));
+  const forecastDays = Math.max(30, Math.round(safeMonths * 30.4375));
   const sorted = [...records].sort(
     (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
   );
@@ -347,6 +352,8 @@ export function computeReportAnalytics(
     const dStr = sorted[0] ? toDateStr(parseDateOnly(sorted[0].startTime)) : toDateStr(Date.now());
     return {
       hasEnoughData: false,
+      forecastMonths: safeMonths,
+      forecastDays,
       startDate: dStr,
       endDate: dStr,
       totalDays: 0,
@@ -608,10 +615,10 @@ export function computeReportAnalytics(
   const goalTargetKg = convertWeight(goal.targetWeight, goal.unit, 'kg');
   const floorWeightKg = Math.max(45, Math.min(goalTargetKg - 5, 20.5 * h2));
 
-  // Find reset trigger days (0.80 kg/wk and 0.50 kg/wk) within 0..540 days
+  // Find reset trigger days (0.80 kg/wk and 0.50 kg/wk) within 0..forecastDays
   let reset80Day: number | null = null;
   let reset50Day: number | null = null;
-  for (let d = 0; d <= 540; d++) {
+  for (let d = 0; d <= forecastDays; d++) {
     const v = expVelAt(totalDays + d);
     if (reset80Day === null && v <= 0.8) reset80Day = d;
     if (reset50Day === null && v <= 0.5) reset50Day = d;
@@ -624,8 +631,9 @@ export function computeReportAnalytics(
   const reset80StartW = reset80Day !== null ? expAt(totalDays + reset80Day) : null;
   const reset50StartW = reset50Day !== null ? expAt(totalDays + reset50Day) : null;
 
+  const stepDays = forecastDays > 730 ? 14 : 7;
   const forecastPoints: ForecastPoint[] = [];
-  for (let d = 0; d <= 540; d += 7) {
+  for (let d = 0; d <= forecastDays; d += stepDays) {
     const t = totalDays + d;
     const dateStr = toDateStr(lastTs + d * MS_PER_DAY);
     const expKg = expAt(t);
@@ -736,6 +744,8 @@ export function computeReportAnalytics(
 
   return {
     hasEnoughData: true,
+    forecastMonths: safeMonths,
+    forecastDays,
     startDate: dailyPoints[0].dateStr,
     endDate: dailyPoints[dailyPoints.length - 1].dateStr,
     totalDays,
@@ -764,7 +774,7 @@ export function computeReportAnalytics(
       halfLifeDays,
       residualStdKg: expFull.residualStdKg,
       currentVelocityKgPerWk: currentVel,
-      projected540dKg: expAt(totalDays + 540),
+      projected540dKg: expAt(totalDays + forecastDays),
     },
     historyFitPoints,
     forecastPoints,

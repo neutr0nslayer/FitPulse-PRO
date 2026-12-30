@@ -78,7 +78,7 @@ import { CsvImportModal } from './components/CsvImportModal';
 import { RemindersModal } from './components/RemindersModal';
 import { LocalProfileModal } from './components/LocalProfileModal';
 import { PinLockScreen } from './components/PinLockScreen';
-import { WifiOff, Menu, Plus } from 'lucide-react';
+import { WifiOff, Plus } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -154,14 +154,6 @@ const DashboardContent: React.FC = () => {
     setActiveSection(section);
     setActiveSubTab(subTab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleMenuToggle = () => {
-    if (window.innerWidth <= 900) {
-      setIsMobileDrawerOpen((o) => !o);
-    } else {
-      setIsSidebarCollapsed((c) => !c);
-    }
   };
 
   // Apply theme attribute
@@ -700,18 +692,9 @@ const DashboardContent: React.FC = () => {
         />
 
         <main className="app-main-content">
-          {/* Clean Inline Page Heading (matches reference image, no persistent header bar) */}
+          {/* Clean Inline Page Heading */}
           <div className="page-inline-header">
             <div className="page-inline-title-wrap">
-              <button
-                type="button"
-                className="nested-icon-btn"
-                onClick={handleMenuToggle}
-                title="Toggle sidebar"
-                aria-label="Toggle sidebar"
-              >
-                <Menu size={18} />
-              </button>
               <h1 className="page-inline-title">
                 {activeNavConfig.label}
                 {activeSubConfig && (
@@ -729,6 +712,8 @@ const DashboardContent: React.FC = () => {
               <Plus size={15} /> Log
             </button>
           </div>
+
+          <div key={`${activeSection}-${activeSubTab}`} className="section-animate">
 
           {/* Offline Notice (Web PWA only) */}
           {!offlineMobile && !isOnline && (
@@ -810,6 +795,7 @@ const DashboardContent: React.FC = () => {
                 <GoalProgressCard
                   goal={goal}
                   currentRecord={latestRecord}
+                  previousRecord={previousRecord}
                   unit={unit}
                   onEditGoal={() => setIsGoalModalOpen(true)}
                 />
@@ -932,6 +918,7 @@ const DashboardContent: React.FC = () => {
               />
             </div>
           )}
+          </div>
 
           {/* Subtle Footer */}
           <footer style={{ textAlign: 'center', marginTop: '32px', color: 'var(--text-subtle)', fontSize: '0.76rem' }}>

@@ -6,6 +6,7 @@ import { convertWeight } from '../utils/storage';
 interface GoalProgressCardProps {
   goal: GoalTarget;
   currentRecord?: WeightRecord;
+  previousRecord?: WeightRecord;
   unit: UnitSystem;
   onEditGoal: () => void;
 }
@@ -13,6 +14,7 @@ interface GoalProgressCardProps {
 export const GoalProgressCard: React.FC<GoalProgressCardProps> = ({
   goal,
   currentRecord,
+  previousRecord,
   unit,
   onEditGoal,
 }) => {
@@ -20,6 +22,17 @@ export const GoalProgressCard: React.FC<GoalProgressCardProps> = ({
   const currentWeightConverted = currentRecord
     ? convertWeight(currentRecord.weight, 'kg', unit)
     : convertWeight(goal.startWeight, goal.unit, unit);
+
+  const prevWeightConverted = previousRecord
+    ? convertWeight(previousRecord.weight, 'kg', unit)
+    : undefined;
+  const weightDiff = prevWeightConverted !== undefined
+    ? currentWeightConverted - prevWeightConverted
+    : undefined;
+
+  const daysUntilTarget = goal.targetDate
+    ? Math.ceil((new Date(goal.targetDate + 'T12:00:00').getTime() - Date.now()) / 86400000)
+    : null;
 
   const startWeightConverted = convertWeight(goal.startWeight, goal.unit, unit);
   const targetWeightConverted = convertWeight(goal.targetWeight, goal.unit, unit);
@@ -86,59 +99,72 @@ export const GoalProgressCard: React.FC<GoalProgressCardProps> = ({
         </button>
       </div>
 
-      {/* Main Stats Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+      {/* Main Stats Grid — 4 uniform tiles */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '14px', marginBottom: '22px' }}>
         
         {/* Start Weight */}
-        <div className="neu-inset-sm" style={{ padding: '12px 16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontSize: '0.78rem', marginBottom: '4px' }}>
-            <Flag size={14} color="var(--accent-violet)" /> Start Weight
+        <div className="neu-inset-sm kpi-tile">
+          <div className="kpi-tile-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Flag size={13} color="var(--accent-violet)" /> Start Weight
           </div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)' }}>
-            {startWeightConverted.toFixed(1)} <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{unit}</span>
+          <div className="kpi-tile-value" style={{ color: 'var(--text-main)' }}>
+            {startWeightConverted.toFixed(1)} <span style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>{unit}</span>
           </div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-subtle)', marginTop: '2px' }}>
+          <div className="kpi-tile-sub" style={{ color: 'var(--text-muted)' }}>
             From {goal.startDate}
           </div>
         </div>
 
-        {/* Current Weight */}
-        <div className="neu-inset-sm" style={{ padding: '12px 16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontSize: '0.78rem', marginBottom: '4px' }}>
-            {isWeightLoss ? <TrendingDown size={14} color="var(--accent-emerald)" /> : <TrendingUp size={14} color="var(--accent-emerald)" />} Current Weight
+        {/* Current Weight (with ± from prev log) */}
+        <div className="neu-inset-sm kpi-tile">
+          <div className="kpi-tile-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            {isWeightLoss ? <TrendingDown size={13} color="var(--accent)" /> : <TrendingUp size={13} color="var(--accent)" />} Current Weight
           </div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--accent-emerald)' }}>
-            {currentWeightConverted.toFixed(1)} <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{unit}</span>
+          <div className="kpi-tile-value" style={{ color: 'var(--accent)' }}>
+            {currentWeightConverted.toFixed(1)} <span style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>{unit}</span>
           </div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-subtle)', marginTop: '2px' }}>
-            {isWeightLoss ? `-${totalChangedWeight.toFixed(1)} ${unit} total` : `+${totalChangedWeight.toFixed(1)} ${unit} total`}
+          <div
+            className="kpi-tile-sub"
+            style={{
+              color: weightDiff !== undefined && weightDiff > 0 ? 'var(--accent-rose)' : 'var(--accent)',
+              fontWeight: 600,
+            }}
+          >
+            {weightDiff !== undefined
+              ? `${weightDiff <= 0 ? '↓' : '↑'} ${weightDiff > 0 ? '+' : ''}${weightDiff.toFixed(1)} ${unit} prev | ${isWeightLoss ? '-' : '+'}${totalChangedWeight.toFixed(1)} total`
+              : `${isWeightLoss ? '-' : '+'}${totalChangedWeight.toFixed(1)} ${unit} total`}
           </div>
         </div>
 
         {/* Target Weight */}
-        <div className="neu-inset-sm" style={{ padding: '12px 16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontSize: '0.78rem', marginBottom: '4px' }}>
-            <Target size={14} color="var(--accent-cyan)" /> Target Weight
+        <div className="neu-inset-sm kpi-tile">
+          <div className="kpi-tile-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Target size={13} color="var(--accent-cyan)" /> Target Weight
           </div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--accent-cyan)' }}>
-            {targetWeightConverted.toFixed(1)} <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{unit}</span>
+          <div className="kpi-tile-value" style={{ color: 'var(--accent-cyan)' }}>
+            {targetWeightConverted.toFixed(1)} <span style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>{unit}</span>
           </div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-subtle)', marginTop: '2px' }}>
+          <div className="kpi-tile-sub" style={{ color: 'var(--text-muted)' }}>
             {remainingWeight > 0 ? `${remainingWeight.toFixed(1)} ${unit} remaining` : 'Target Achieved!'}
           </div>
         </div>
 
         {/* Target Date */}
-        {goal.targetDate && (
-          <div className="neu-inset-sm" style={{ padding: '12px 16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontSize: '0.78rem', marginBottom: '4px' }}>
-              <Calendar size={14} color="var(--accent-amber)" /> Target Date
-            </div>
-            <div style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)', marginTop: '2px' }}>
-              {goal.targetDate}
-            </div>
+        <div className="neu-inset-sm kpi-tile">
+          <div className="kpi-tile-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Calendar size={13} color="var(--accent-amber)" /> Target Date
           </div>
-        )}
+          <div className="kpi-tile-value" style={{ color: 'var(--text-main)' }}>
+            {goal.targetDate || 'Not set'}
+          </div>
+          <div className="kpi-tile-sub" style={{ color: 'var(--text-muted)' }}>
+            {daysUntilTarget !== null
+              ? daysUntilTarget > 0
+                ? `${daysUntilTarget} days remaining`
+                : 'Target date reached'
+              : 'Set a target date'}
+          </div>
+        </div>
 
       </div>
 

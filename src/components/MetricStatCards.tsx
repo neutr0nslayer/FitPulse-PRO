@@ -1,5 +1,5 @@
 import React from 'react';
-import { Scale, HeartPulse, Percent, Dumbbell, Droplets } from 'lucide-react';
+import { HeartPulse, Percent, Dumbbell, Droplets } from 'lucide-react';
 import { UnitSystem, WeightRecord } from '../types/health';
 import { convertWeight } from '../utils/storage';
 
@@ -11,19 +11,13 @@ interface MetricStatCardsProps {
 
 export const MetricStatCards: React.FC<MetricStatCardsProps> = ({
   latestRecord,
-  previousRecord,
   unit,
 }) => {
   if (!latestRecord) return null;
 
-  // Base stored weight is in kg
-  const currentWeight = convertWeight(latestRecord.weight, 'kg', unit);
-  const prevWeight = previousRecord ? convertWeight(previousRecord.weight, 'kg', unit) : undefined;
-  const weightDiff = prevWeight !== undefined ? currentWeight - prevWeight : undefined;
-
   const bmi = latestRecord.bmi;
   let bmiCategory = 'Normal';
-  let bmiColor = '#10b981';
+  let bmiColor = 'var(--accent)';
 
   if (bmi) {
     if (bmi < 18.5) {
@@ -31,13 +25,13 @@ export const MetricStatCards: React.FC<MetricStatCardsProps> = ({
       bmiColor = '#3b82f6';
     } else if (bmi < 25) {
       bmiCategory = 'Normal Weight';
-      bmiColor = '#10b981';
+      bmiColor = 'var(--accent)';
     } else if (bmi < 30) {
       bmiCategory = 'Overweight';
-      bmiColor = '#f59e0b';
+      bmiColor = 'var(--accent-amber)';
     } else {
       bmiCategory = 'Obese';
-      bmiColor = '#ef4444';
+      bmiColor = 'var(--accent-rose)';
     }
   }
 
@@ -45,28 +39,7 @@ export const MetricStatCards: React.FC<MetricStatCardsProps> = ({
   const muscleConverted = muscleVal ? convertWeight(muscleVal, 'kg', unit) : undefined;
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
-      
-      {/* Weight Card */}
-      <div className="glass-card kpi-tile" style={{ padding: '20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
-          <div style={{ minWidth: 0 }}>
-            <div className="kpi-tile-label">Current Weight</div>
-            <div className="kpi-tile-value" style={{ color: 'var(--text-main)' }}>
-              {currentWeight.toFixed(1)} <span style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>{unit}</span>
-            </div>
-          </div>
-          <div style={{ padding: '9px', borderRadius: '12px', background: 'rgba(16, 185, 129, 0.14)', color: 'var(--accent)', flexShrink: 0 }}>
-            <Scale size={20} />
-          </div>
-        </div>
-        <div className="kpi-tile-sub" style={{ color: weightDiff !== undefined && weightDiff <= 0 ? 'var(--accent)' : 'var(--accent-rose)', fontWeight: 600 }}>
-          {weightDiff !== undefined
-            ? (weightDiff <= 0 ? `↓ ${Math.abs(weightDiff).toFixed(1)} ${unit} since prev log` : `↑ +${weightDiff.toFixed(1)} ${unit} since prev log`)
-            : 'Baseline entry'}
-        </div>
-      </div>
-
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '16px' }}>
       {/* BMI Card */}
       <div className="glass-card kpi-tile" style={{ padding: '20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
@@ -116,33 +89,30 @@ export const MetricStatCards: React.FC<MetricStatCardsProps> = ({
             <Dumbbell size={20} />
           </div>
         </div>
-        {latestRecord.skeletalMuscleMass && (
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-subtle)' }}>
-            Skeletal: {convertWeight(latestRecord.skeletalMuscleMass, 'kg', unit).toFixed(1)} {unit}
-          </div>
-        )}
+        <div className="kpi-tile-sub" style={{ color: 'var(--text-muted)' }}>
+          {latestRecord.skeletalMuscleMass
+            ? `Skeletal: ${convertWeight(latestRecord.skeletalMuscleMass, 'kg', unit).toFixed(1)} ${unit}`
+            : 'No muscle mass logged'}
+        </div>
       </div>
 
-      {/* Water Weight Card */}
-      <div className="glass-card" style={{ padding: '20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-          <div>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>TOTAL BODY WATER</span>
-            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '2px' }}>
+      {/* Total Body Water Card */}
+      <div className="glass-card kpi-tile" style={{ padding: '20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+          <div style={{ minWidth: 0 }}>
+            <div className="kpi-tile-label">Total Body Water</div>
+            <div className="kpi-tile-value" style={{ color: 'var(--text-main)' }}>
               {latestRecord.totalBodyWater ? `${latestRecord.totalBodyWater.toFixed(1)}%` : 'N/A'}
             </div>
           </div>
-          <div style={{ padding: '10px', borderRadius: '14px', background: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6' }}>
-            <Droplets size={22} />
+          <div style={{ padding: '9px', borderRadius: '12px', background: 'rgba(59, 130, 246, 0.14)', color: '#60a5fa', flexShrink: 0 }}>
+            <Droplets size={20} />
           </div>
         </div>
-        {latestRecord.basalMetabolicRate && (
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-subtle)' }}>
-            BMR: {latestRecord.basalMetabolicRate} kcal
-          </div>
-        )}
+        <div className="kpi-tile-sub" style={{ color: 'var(--text-muted)' }}>
+          {latestRecord.basalMetabolicRate ? `BMR: ${latestRecord.basalMetabolicRate} kcal` : 'No hydration logged'}
+        </div>
       </div>
-
     </div>
   );
 };

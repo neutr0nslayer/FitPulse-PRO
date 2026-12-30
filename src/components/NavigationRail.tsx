@@ -21,7 +21,6 @@ import {
   X,
   MoreHorizontal,
   Activity,
-  ChevronDown,
   ChevronRight,
   Plus,
   Download,
@@ -42,6 +41,8 @@ import {
   Cloud,
   RefreshCw,
   PanelLeftClose,
+  PanelLeftOpen,
+  Wrench,
 } from 'lucide-react';
 import { ThemeMode, UnitSystem, WeightRecord } from '../types/health';
 import { LocalProfile } from '../utils/localProfiles';
@@ -71,7 +72,7 @@ export const NAV_STRUCTURE: MainNavConfig[] = [
     subItems: [
       { id: 'trend', label: 'Trend Analysis', icon: <TrendingUp size={14} /> },
       { id: 'velocity', label: 'Monthly & Velocity', icon: <BarChart3 size={14} /> },
-      { id: 'forecast', label: '1.5-Yr Forecast', icon: <Compass size={14} /> },
+      { id: 'forecast', label: 'Weight Forecast', icon: <Compass size={14} /> },
     ],
   },
   {
@@ -191,7 +192,8 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
   onLockProfile,
 }) => {
   const { user, logout } = useAuth();
-  const [expandedSection, setExpandedSection] = useState<MainSectionId>(activeSection);
+  const [expandedSection, setExpandedSection] = useState<string>(activeSection);
+  const [settingsExpanded, setSettingsExpanded] = useState<boolean>(false);
 
   useEffect(() => {
     setExpandedSection(activeSection);
@@ -239,13 +241,9 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
     onCloseMobile();
   };
 
+  // Clicking a parent section title ONLY expands/collapses its accordion — does NOT navigate immediately
   const handleParentClick = (sectionId: MainSectionId) => {
-    if (sectionId === activeSection) {
-      setExpandedSection((prev) => (prev === sectionId ? ('' as MainSectionId) : sectionId));
-    } else {
-      onSelectSection(sectionId);
-      setExpandedSection(sectionId);
-    }
+    setExpandedSection((prev) => (prev === sectionId ? '' : sectionId));
   };
 
   const sidebarContent = (isDrawer: boolean) => (
@@ -270,10 +268,10 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
           type="button"
           className="nested-icon-btn"
           onClick={isDrawer ? onCloseMobile : onToggleCollapse}
-          title={isDrawer ? 'Close menu' : 'Collapse sidebar'}
-          aria-label={isDrawer ? 'Close menu' : 'Collapse sidebar'}
+          title={isDrawer ? 'Close menu' : isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={isDrawer ? 'Close menu' : isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          {isDrawer ? <X size={17} /> : <PanelLeftClose size={17} />}
+          {isDrawer ? <X size={17} /> : isCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
         </button>
       </div>
 
@@ -282,12 +280,14 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
         type="button"
         className="btn-primary"
         onClick={() => { onOpenAddModal(); onCloseMobile(); }}
-        style={{ width: '100%', justifyContent: 'center', marginBottom: '18px' }}
+        style={{ width: '100%', justifyContent: 'center', marginBottom: !isDrawer && isCollapsed ? '0' : '18px' }}
       >
         <Plus size={16} /> <span>Add Log</span>
       </button>
 
-      {/* Main Nested Navigation Tree */}
+      {/* Main Nested Navigation Tree (hidden when desktop sidebar is collapsed) */}
+      {(isDrawer || !isCollapsed) && (
+      <>
       <div className="nested-nav-scroll">
         <nav aria-label="Main Navigation" className="nested-nav-group">
           {NAV_STRUCTURE.map((section) => {
@@ -306,122 +306,168 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
                     <span className="nested-parent-icon">{section.icon}</span>
                     <span>{section.label}</span>
                   </span>
-                  <span style={{ opacity: 0.65, display: 'inline-flex' }}>
-                    {isExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                  <span className={`nested-chevron ${isExpanded ? 'open' : ''}`}>
+                    <ChevronRight size={15} />
                   </span>
                 </button>
 
-                {isExpanded && (
-                  <div className="nested-children-tree">
-                    {section.subItems.map((sub) => {
-                      const isSubActive = isActiveSection && sub.id === activeSubTab;
-                      return (
-                        <button
-                          key={sub.id}
-                          type="button"
-                          className={`nested-child-btn ${isSubActive ? 'active' : ''}`}
-                          onClick={() => {
-                            onSelectSubTab(section.id, sub.id);
-                            onCloseMobile();
-                          }}
-                          aria-current={isSubActive ? 'page' : undefined}
-                        >
-                          <span>{sub.label}</span>
-                          {section.id === 'history' && sub.id === 'log' && (
-                            <span className="nested-count-pill">{records.length}</span>
-                          )}
-                        </button>
-                      );
-                    })}
+                <div className={`nested-accordion ${isExpanded ? 'open' : ''}`}>
+                  <div className="nested-accordion-inner">
+                    <div className="nested-children-tree">
+                      {section.subItems.map((sub) => {
+                        const isSubActive = isActiveSection && sub.id === activeSubTab;
+                        return (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            className={`nested-child-btn ${isSubActive ? 'active' : ''}`}
+                            onClick={() => {
+                              onSelectSubTab(section.id, sub.id);
+                              onCloseMobile();
+                            }}
+                            aria-current={isSubActive ? 'page' : undefined}
+                          >
+                            <span>{sub.label}</span>
+                            {section.id === 'history' && sub.id === 'log' && (
+                              <span className="nested-count-pill">{records.length}</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                )}
+                </div>
               </div>
             );
           })}
-        </nav>
 
-        {/* TOOLS Section (like DEVELOPER in reference layout) */}
-        <div className="nested-group-heading">TOOLS</div>
-        <div className="nested-tools-list">
-          <button
-            type="button"
-            className="nested-tool-btn"
-            onClick={() => { onOpenGoalModal(); onCloseMobile(); }}
-          >
-            <Target size={15} color="var(--accent)" />
-            <span>Weight Goal</span>
-          </button>
-
-          <button
-            type="button"
-            className="nested-tool-btn"
-            onClick={() => { onOpenClinicianReport(); onCloseMobile(); }}
-          >
-            <FileText size={15} color="var(--accent-cyan)" />
-            <span>Clinician Report</span>
-          </button>
-
-          <button
-            type="button"
-            className="nested-tool-btn"
-            onClick={() => { onOpenRemindersModal(); onCloseMobile(); }}
-          >
-            <Bell size={15} color="var(--accent-amber)" />
-            <span>Reminders</span>
-          </button>
-
-          <button
-            type="button"
-            className="nested-tool-btn"
-            onClick={() => { onOpenImportModal(); onCloseMobile(); }}
-          >
-            <Upload size={15} />
-            <span>Import CSV</span>
-          </button>
-
-          <button type="button" className="nested-tool-btn" onClick={handleExportCsv}>
-            <Download size={15} />
-            <span>Export CSV</span>
-          </button>
-
-          <button
-            type="button"
-            className="nested-tool-btn"
-            onClick={() => onToggleUnit(unit === 'kg' ? 'lbs' : 'kg')}
-          >
-            <Scale size={15} />
-            <span style={{ flex: 1 }}>Units</span>
-            <span className="nested-tool-badge">{unit.toUpperCase()}</span>
-          </button>
-
-          <button type="button" className="nested-tool-btn" onClick={onToggleTheme}>
-            {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
-            <span style={{ flex: 1 }}>Theme</span>
-            <span className="nested-tool-badge">{theme === 'light' ? 'Light' : 'Dark'}</span>
-          </button>
-
-          <button type="button" className="nested-tool-btn" onClick={onTogglePrivacy}>
-            {privacyMode ? <EyeOff size={15} color="var(--accent)" /> : <Eye size={15} />}
-            <span style={{ flex: 1 }}>Privacy Blur</span>
-            <span className="nested-tool-badge">{privacyMode ? 'On' : 'Off'}</span>
-          </button>
-
-          {canInstallPwa && (
+          {/* TOOLS — Normal expandable section just like History */}
+          <div className="nested-section-block">
             <button
               type="button"
-              className="nested-tool-btn"
-              style={{ color: 'var(--accent)' }}
-              onClick={() => { onInstallPwa(); onCloseMobile(); }}
+              className={`nested-parent-btn ${expandedSection === 'tools' ? 'active' : ''}`}
+              onClick={() => setExpandedSection((prev) => (prev === 'tools' ? '' : 'tools'))}
+              aria-expanded={expandedSection === 'tools'}
             >
-              <Smartphone size={15} />
-              <span>Install App</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+                <span className="nested-parent-icon"><Wrench size={17} /></span>
+                <span>Tools</span>
+              </span>
+              <span className={`nested-chevron ${expandedSection === 'tools' ? 'open' : ''}`}>
+                <ChevronRight size={15} />
+              </span>
             </button>
-          )}
-        </div>
+
+            <div className={`nested-accordion ${expandedSection === 'tools' ? 'open' : ''}`}>
+              <div className="nested-accordion-inner">
+                <div className="nested-children-tree">
+                  <button
+                    type="button"
+                    className="nested-child-btn"
+                    onClick={() => { onOpenGoalModal(); onCloseMobile(); }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                      <Target size={14} color="var(--accent)" /> Weight Goal
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="nested-child-btn"
+                    onClick={() => { onOpenClinicianReport(); onCloseMobile(); }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                      <FileText size={14} color="var(--accent-cyan)" /> Clinician Report
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="nested-child-btn"
+                    onClick={() => { onOpenRemindersModal(); onCloseMobile(); }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                      <Bell size={14} color="var(--accent-amber)" /> Reminders
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="nested-child-btn"
+                    onClick={() => { onOpenImportModal(); onCloseMobile(); }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                      <Upload size={14} /> Import CSV
+                    </span>
+                  </button>
+                  <button type="button" className="nested-child-btn" onClick={handleExportCsv}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                      <Download size={14} /> Export CSV
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </nav>
       </div>
 
-      {/* Bottom Account / Sync Footer */}
+      {/* Bottom Anchored SETTINGS (right before Login / Account) */}
       <div className="nested-sidebar-footer">
+        <div className="nested-settings-anchor">
+          <button
+            type="button"
+            className={`nested-parent-btn ${settingsExpanded ? 'active' : ''}`}
+            onClick={() => setSettingsExpanded((s) => !s)}
+            aria-expanded={settingsExpanded}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+              <span className="nested-parent-icon"><Settings size={17} /></span>
+              <span>Settings</span>
+            </span>
+            <span className={`nested-chevron ${settingsExpanded ? 'open' : ''}`}>
+              <ChevronRight size={15} />
+            </span>
+          </button>
+
+          <div className={`nested-accordion ${settingsExpanded ? 'open' : ''}`}>
+            <div className="nested-accordion-inner">
+              <div className="nested-children-tree">
+                <button
+                  type="button"
+                  className="nested-child-btn"
+                  onClick={() => onToggleUnit(unit === 'kg' ? 'lbs' : 'kg')}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                    <Scale size={14} /> Units
+                  </span>
+                  <span className="nested-tool-badge">{unit.toUpperCase()}</span>
+                </button>
+                <button type="button" className="nested-child-btn" onClick={onToggleTheme}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                    {theme === 'light' ? <Moon size={14} /> : <Sun size={14} />} Theme
+                  </span>
+                  <span className="nested-tool-badge">{theme === 'light' ? 'Light' : 'Dark'}</span>
+                </button>
+                <button type="button" className="nested-child-btn" onClick={onTogglePrivacy}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                    {privacyMode ? <EyeOff size={14} color="var(--accent)" /> : <Eye size={14} />} Privacy
+                  </span>
+                  <span className="nested-tool-badge">{privacyMode ? 'On' : 'Off'}</span>
+                </button>
+                {canInstallPwa && (
+                  <button
+                    type="button"
+                    className="nested-child-btn"
+                    style={{ color: 'var(--accent)' }}
+                    onClick={() => { onInstallPwa(); onCloseMobile(); }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                      <Smartphone size={14} /> Install App
+                    </span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
         {!offlineMobileMode && (!isOnline || pendingSyncCount > 0 || isSyncing) && (
           <button
             type="button"
@@ -508,6 +554,8 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
           </button>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 
