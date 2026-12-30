@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Line } from 'react-chartjs-2';
+import { Bar, Line } from 'react-chartjs-2';
 import { ChartOptions } from 'chart.js';
 import {
   Activity,
@@ -9,6 +9,7 @@ import {
   TrendingUp,
   Layers,
   Info,
+  BarChart3,
 } from 'lucide-react';
 import {
   Glp1Medication,
@@ -166,6 +167,133 @@ export const Glp1LevelsTab: React.FC<Glp1LevelsTabProps> = ({ extras, records, u
   }, [sortedShots, sortedRecords, extras.medicationProfile.shotIntervalDays]);
 
   const currentPhase = dosePhases.length > 0 ? dosePhases[dosePhases.length - 1] : null;
+
+  // Aggregate Average Weight Loss per Week by Dose Tier (e.g. 2.5 mg, 5 mg, 7.5 mg, 10 mg...)
+  const doseVelocityStats = useMemo(() => {
+    const byDose = new Map<
+      number,
+      {
+        doseMg: number;
+        totalWeeks: number;
+        totalWeightLostKg: number;
+        hasWeightData: boolean;
+        shotCount: number;
+        isCurrent: boolean;
+      }
+    >();
+
+    for (const phase of dosePhases) {
+      const existing = byDose.get(phase.doseMg) || {
+        doseMg: phase.doseMg,
+        totalWeeks: 0,
+        totalWeightLostKg: 0,
+        hasWeightData: false,
+        shotCount: 0,
+        isCurrent: false,
+      };
+      existing.shotCount += phase.shotCount;
+      if (phase.isCurrent) existing.isCurrent = true;
+      if (phase.weightDeltaKg !== null && phase.weeksOnDose > 0) {
+        existing.totalWeeks += phase.weeksOnDose;
+        existing.totalWeightLostKg += -phase.weightDeltaKg; // positive = weight lost
+        existing.hasWeightData = true;
+      }
+      byDose.set(phase.doseMg, existing);
+    }
+
+    return Array.from(byDose.values())
+      .sort((a, b) => a.doseMg - b.doseMg)
+      .map((item) => {
+        const lossPerWeekKg = item.hasWeightData && item.totalWeeks > 0 ? item.totalWeightLostKg / item.totalWeeks : null;
+        return {
+          ...item,
+          lossPerWeekUnit: lossPerWeekKg !== null ? Number(convertWeight(lossPerWeekKg, 'kg', unit).toFixed(2)) : null,
+          totalLostUnit: item.hasWeightData ? Number(convertWeight(item.totalWeightLostKg, 'kg', unit).toFixed(1)) : null,
+        };
+      });
+  }, [dosePhases, unit]);
+
+  const bestDoseStat = useMemo(() => {
+    const valid = doseVelocityStats.filter((d) => d.lossPerWeekUnit !== null);
+    if (valid.length === 0) return null;
+    return valid.reduce((best, cur) => ((cur.lossPerWeekUnit ?? -999) > (best.lossPerWeekUnit ?? -999) ? cur : best));
+  }, [doseVelocityStats]);
+
+  const doseBarData = {
+    labels: doseVelocityStats.map((d) => `${d.doseMg} mg${d.isCurrent ? ' (Current)' : ''}`),
+    datasets: [
+      {
+        label: `Avg Weight Loss (${unit}/wk)`,
+        data: doseVelocityStats.map((d) => d.lossPerWeekUnit ?? 0),
+        backgroundColor: doseVelocityStats.map((d) =>
+          (d.lossPerWeekUnit ?? 0) < 0
+            ? 'rgba(242, 132, 130, 0.75)'
+            : d.isCurrent
+              ? 'rgba(169, 154, 245, 0.82)'
+              : 'rgba(56, 178, 172, 0.78)'
+        ),
+        borderColor: doseVelocityStats.map((d) =>
+          (d.lossPerWeekUnit ?? 0) < 0
+            ? '#F28482'
+            : d.isCurrent
+              ? '#A99AF5'
+              : '#38B2AC'
+        ),
+        borderWidth: 1.5,
+        borderRadius: 10,
+        maxBarThickness: 58,
+      },
+    ],
+  };
+
+  const doseBarOptions: ChartOptions<'bar'> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: 'rgba(15, 23, 42, 0.96)',
+        titleColor: '#ffffff',
+        bodyColor: '#e2e8f0',
+        borderColor: 'rgba(255,255,255,0.14)',
+        borderWidth: 1,
+        padding: 12,
+        cornerRadius: 12,
+        callbacks: {
+          label: (ctx) => {
+            const stat = doseVelocityStats[ctx.dataIndex];
+            if (!stat || stat.lossPerWeekUnit === null) return ' Not enough weight logs on this dose';
+            return ` Avg Pace: ${stat.lossPerWeekUnit >= 0 ? '' : '+'}${stat.lossPerWeekUnit.toFixed(2)} ${unit}/wk lost`;
+          },
+          afterLabel: (ctx) => {
+            const stat = doseVelocityStats[ctx.dataIndex];
+            if (!stat) return [];
+            const lines = [` Shots: ${stat.shotCount} (${stat.totalWeeks.toFixed(1)} wks)`];
+            if (stat.totalLostUnit !== null) {
+              lines.push(` Net Change: ${stat.totalLostUnit >= 0 ? '-' : '+'}${Math.abs(stat.totalLostUnit).toFixed(1)} ${unit}`);
+            }
+            return lines;
+          },
+        },
+      },
+    },
+    scales: {
+      x: {
+        grid: { display: false },
+        ticks: { color: '#6F8C7E', font: { family: 'Outfit', size: 12, weight: 'bold' } },
+      },
+      y: {
+        title: {
+          display: true,
+          text: `Weight Loss (${unit} / week)`,
+          color: '#38B2AC',
+          font: { family: 'Outfit', size: 12, weight: 'bold' },
+        },
+        grid: { color: 'rgba(111, 140, 126, 0.14)' },
+        ticks: { color: '#6F8C7E', font: { size: 11 } },
+      },
+    },
+  };
 
   // Total therapy stats across all logged shots
   const totalStats = useMemo(() => {
@@ -538,6 +666,50 @@ export const Glp1LevelsTab: React.FC<Glp1LevelsTabProps> = ({ extras, records, u
             Pharmacokinetic visualization based on published population half-lives (5 days for Tirzepatide / Mounjaro, 7 days for Semaglutide / Ozempic). Individual absorption varies; not a clinical blood level measurement.
           </span>
         </div>
+      </div>
+
+      {/* 2B. Weight Loss per Week vs. Dose Tier Bar Chart */}
+      <div className="glass-card" style={{ padding: '24px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ padding: '8px', borderRadius: '12px', background: 'rgba(169, 154, 245, 0.16)', color: 'var(--accent-violet)' }}>
+              <BarChart3 size={20} />
+            </div>
+            <div>
+              <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                Weight Loss per Week vs. Dose ({doseVelocityStats.map((d) => d.doseMg).join(', ')} mg)
+              </h2>
+              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                Compares average weekly weight-loss velocity across each dose strength you have taken
+              </p>
+            </div>
+          </div>
+
+          {bestDoseStat && bestDoseStat.lossPerWeekUnit !== null && (
+            <div
+              className="neu-inset-sm"
+              style={{
+                padding: '7px 12px',
+                borderRadius: '10px',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                color: 'var(--accent)',
+              }}
+            >
+              Top Pace: {bestDoseStat.doseMg} mg ({bestDoseStat.lossPerWeekUnit.toFixed(2)} {unit}/wk)
+            </div>
+          )}
+        </div>
+
+        {doseVelocityStats.some((d) => d.lossPerWeekUnit !== null) ? (
+          <div style={{ height: '290px', width: '100%', position: 'relative' }}>
+            <Bar data={doseBarData} options={doseBarOptions} />
+          </div>
+        ) : (
+          <div style={{ padding: '28px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+            Log at least 2 weigh-ins during a dose phase to compare weekly weight loss across dose strengths.
+          </div>
+        )}
       </div>
 
       {/* 3. Dose Phase Breakdown Table (Current & All Previous Doses) */}
