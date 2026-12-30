@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   LayoutDashboard,
   User,
@@ -18,10 +18,9 @@ import {
   Images,
   Table,
   Award,
-  X,
-  MoreHorizontal,
   Activity,
   ChevronRight,
+  ChevronLeft,
   Plus,
   Download,
   Upload,
@@ -40,8 +39,6 @@ import {
   WifiOff,
   Cloud,
   RefreshCw,
-  PanelLeftClose,
-  PanelLeftOpen,
   Wrench,
   Home,
 } from 'lucide-react';
@@ -64,18 +61,18 @@ export interface MainNavConfig {
   subItems: SubNavItem[];
 }
 
-/** Single source of truth for Nested Sidebar & Mobile Navigation */
+/** Single source of truth for Collapsible Icon Navigation */
 export const NAV_STRUCTURE: MainNavConfig[] = [
   {
     id: 'home',
     label: 'Home',
-    icon: <Home size={17} />,
+    icon: <Home size={18} />,
     subItems: [],
   },
   {
     id: 'overview',
     label: 'Overview',
-    icon: <LayoutDashboard size={17} />,
+    icon: <LayoutDashboard size={18} />,
     subItems: [
       { id: 'trend', label: 'Trend Analysis', icon: <TrendingUp size={14} /> },
       { id: 'velocity', label: 'Monthly & Velocity', icon: <BarChart3 size={14} /> },
@@ -85,7 +82,7 @@ export const NAV_STRUCTURE: MainNavConfig[] = [
   {
     id: 'personal',
     label: 'Personal',
-    icon: <User size={17} />,
+    icon: <User size={18} />,
     subItems: [
       { id: 'goals', label: 'Goals & KPIs', icon: <Target size={14} /> },
       { id: 'composition', label: 'Body Composition', icon: <Layers size={14} /> },
@@ -96,17 +93,17 @@ export const NAV_STRUCTURE: MainNavConfig[] = [
   {
     id: 'glp1',
     label: 'GLP-1',
-    icon: <Syringe size={17} />,
+    icon: <Syringe size={18} />,
     subItems: [
       { id: 'shots', label: 'Injection Log', icon: <Syringe size={14} /> },
       { id: 'symptoms', label: 'Symptoms', icon: <HeartPulse size={14} /> },
-      { id: 'dose', label: 'Dose Upgrade', icon: <CalendarClock size={14} /> },
+      { id: 'forecast', label: 'Dose Forecast', icon: <CalendarClock size={14} /> },
     ],
   },
   {
     id: 'photos',
     label: 'Photos',
-    icon: <Camera size={17} />,
+    icon: <Camera size={18} />,
     subItems: [
       { id: 'timeline', label: 'Progress Timeline', icon: <Columns2 size={14} /> },
       { id: 'saved', label: 'Saved Photos', icon: <Images size={14} /> },
@@ -115,31 +112,31 @@ export const NAV_STRUCTURE: MainNavConfig[] = [
   {
     id: 'history',
     label: 'History',
-    icon: <History size={17} />,
+    icon: <History size={18} />,
     subItems: [
       { id: 'log', label: 'Health Log', icon: <Table size={14} /> },
-      { id: 'milestones', label: 'Weight Summary', icon: <Award size={14} /> },
+      { id: 'milestones', label: 'Milestones', icon: <Award size={14} /> },
     ],
   },
 ];
 
-export function getDefaultSubTab(section: MainSectionId): string {
-  const found = NAV_STRUCTURE.find((s) => s.id === section);
-  return found?.subItems[0]?.id || 'trend';
+export function getDefaultSubTab(sectionId: MainSectionId): string {
+  const cfg = NAV_STRUCTURE.find((s) => s.id === sectionId);
+  return cfg?.subItems[0]?.id || 'trend';
 }
 
-export interface NestedSidebarProps {
+/* ---------------- Unified Collapsible Icon Navigation Rail (Desktop & Mobile) ---------------- */
+interface NestedSidebarProps {
   activeSection: MainSectionId;
   activeSubTab: string;
   onSelectSection: (section: MainSectionId) => void;
   onSelectSubTab: (section: MainSectionId, subTab: string) => void;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
-  isMobileOpen: boolean;
-  onCloseMobile: () => void;
-  // Actions moved from persistent header into sidebar
+  onCollapse?: () => void;
+  onExpand?: () => void;
   unit: UnitSystem;
-  onToggleUnit: (unit: UnitSystem) => void;
+  onToggleUnit: (u: UnitSystem) => void;
   onOpenAddModal: () => void;
   onOpenGoalModal: () => void;
   onOpenAuthModal: (mode: 'login' | 'signup') => void;
@@ -172,8 +169,8 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
   onSelectSubTab,
   isCollapsed,
   onToggleCollapse,
-  isMobileOpen,
-  onCloseMobile,
+  onCollapse,
+  onExpand,
   unit,
   onToggleUnit,
   onOpenAddModal,
@@ -208,20 +205,22 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
     setExpandedSection(activeSection);
   }, [activeSection]);
 
-  // Lock body scroll & Escape key when mobile drawer is open
+  // Collapse on Escape key when expanded on mobile
   useEffect(() => {
-    if (!isMobileOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseMobile();
+      if (e.key === 'Escape' && !isCollapsed && window.innerWidth <= 900) {
+        onCollapse?.();
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [isMobileOpen, onCloseMobile]);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isCollapsed, onCollapse]);
+
+  const closeIfMobile = () => {
+    if (window.innerWidth <= 900) {
+      onCollapse?.();
+    }
+  };
 
   const handleExportCsv = () => {
     if (records.length === 0) {
@@ -247,458 +246,421 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    onCloseMobile();
+    closeIfMobile();
   };
 
-  // Clicking a parent section title ONLY expands/collapses its accordion — unless it has no subItems (like Home)
   const handleParentClick = (section: MainNavConfig) => {
     if (section.subItems.length === 0) {
       onSelectSection(section.id);
-      onCloseMobile();
+      closeIfMobile();
+      return;
+    }
+    if (isCollapsed) {
+      onExpand?.();
+      setExpandedSection(section.id);
       return;
     }
     setExpandedSection((prev) => (prev === section.id ? '' : section.id));
   };
 
-  const sidebarContent = (isDrawer: boolean) => (
-    <div className="nested-sidebar-inner">
-      {/* Brand Row + Collapse / Close Button */}
-      <div className="nested-sidebar-top">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <div className="nested-brand-badge">
-            <Activity size={18} />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontFamily: 'var(--font-primary)', fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-main)', lineHeight: 1.1 }}>
-              FitPulse
-            </span>
-            <span style={{ fontSize: '0.67rem', fontWeight: 600, color: 'var(--accent)' }}>
-              {offlineMobileMode ? 'Offline' : user ? 'Cloud Sync' : 'Preview'}
-            </span>
-          </div>
-        </div>
+  const handleToolsClick = () => {
+    if (isCollapsed) {
+      onExpand?.();
+      setExpandedSection('tools');
+      return;
+    }
+    setExpandedSection((prev) => (prev === 'tools' ? '' : 'tools'));
+  };
 
-        <button
-          type="button"
-          className="nested-icon-btn"
-          onClick={isDrawer ? onCloseMobile : onToggleCollapse}
-          title={isDrawer ? 'Close menu' : isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-label={isDrawer ? 'Close menu' : isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          {isDrawer ? <X size={17} /> : isCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
-        </button>
-      </div>
+  const handleSettingsClick = () => {
+    if (isCollapsed) {
+      onExpand?.();
+      setSettingsExpanded(true);
+      return;
+    }
+    setSettingsExpanded((s) => !s);
+  };
 
-      {/* Primary CTA: Add Log */}
-      <button
-        type="button"
-        className="btn-primary"
-        onClick={() => { onOpenAddModal(); onCloseMobile(); }}
-        style={{ width: '100%', justifyContent: 'center', marginBottom: !isDrawer && isCollapsed ? '0' : '18px' }}
-      >
-        <Plus size={16} /> <span>Add Log</span>
-      </button>
+  const profileInitial = offlineMobileMode
+    ? (activeLocalProfile?.name?.[0] || 'P').toUpperCase()
+    : user?.name
+      ? user.name[0].toUpperCase()
+      : 'G';
 
-      {/* Main Nested Navigation Tree (hidden when desktop sidebar is collapsed) */}
-      {(isDrawer || !isCollapsed) && (
-      <>
-      <div className="nested-nav-scroll">
-        <nav aria-label="Main Navigation" className="nested-nav-group">
-          {NAV_STRUCTURE.filter((s) => !(hideHomeNav && s.id === 'home')).map((section) => {
-            const isActiveSection = section.id === activeSection;
-            const isExpanded = expandedSection === section.id;
+  const profileName = offlineMobileMode
+    ? activeLocalProfile?.name || 'Local Profile'
+    : user
+      ? user.name
+      : 'Guest Preview';
 
-            return (
-              <div key={section.id} className="nested-section-block">
-                <button
-                  type="button"
-                  className={`nested-parent-btn ${isActiveSection ? 'active' : ''}`}
-                  onClick={() => handleParentClick(section)}
-                  aria-expanded={section.subItems.length > 0 ? isExpanded : undefined}
-                >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
-                    <span className="nested-parent-icon">{section.icon}</span>
-                    <span>{section.label}</span>
-                  </span>
-                  {section.subItems.length > 0 && (
-                    <span className={`nested-chevron ${isExpanded ? 'open' : ''}`}>
-                      <ChevronRight size={15} />
-                    </span>
-                  )}
-                </button>
-
-                {section.subItems.length > 0 && (
-                <div className={`nested-accordion ${isExpanded ? 'open' : ''}`}>
-                  <div className="nested-accordion-inner">
-                    <div className="nested-children-tree">
-                      {section.subItems.map((sub) => {
-                        const isSubActive = isActiveSection && sub.id === activeSubTab;
-                        return (
-                          <button
-                            key={sub.id}
-                            type="button"
-                            className={`nested-child-btn ${isSubActive ? 'active' : ''}`}
-                            onClick={() => {
-                              onSelectSubTab(section.id, sub.id);
-                              onCloseMobile();
-                            }}
-                            aria-current={isSubActive ? 'page' : undefined}
-                          >
-                            <span>{sub.label}</span>
-                            {section.id === 'history' && sub.id === 'log' && (
-                              <span className="nested-count-pill">{records.length}</span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-                )}
-              </div>
-            );
-          })}
-
-          {/* TOOLS — Normal expandable section just like History */}
-          <div className="nested-section-block">
-            <button
-              type="button"
-              className={`nested-parent-btn ${expandedSection === 'tools' ? 'active' : ''}`}
-              onClick={() => setExpandedSection((prev) => (prev === 'tools' ? '' : 'tools'))}
-              aria-expanded={expandedSection === 'tools'}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
-                <span className="nested-parent-icon"><Wrench size={17} /></span>
-                <span>Tools</span>
-              </span>
-              <span className={`nested-chevron ${expandedSection === 'tools' ? 'open' : ''}`}>
-                <ChevronRight size={15} />
-              </span>
-            </button>
-
-            <div className={`nested-accordion ${expandedSection === 'tools' ? 'open' : ''}`}>
-              <div className="nested-accordion-inner">
-                <div className="nested-children-tree">
-                  <button
-                    type="button"
-                    className="nested-child-btn"
-                    onClick={() => { onOpenGoalModal(); onCloseMobile(); }}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                      <Target size={14} color="var(--accent)" /> Weight Goal
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="nested-child-btn"
-                    onClick={() => { onOpenClinicianReport(); onCloseMobile(); }}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                      <FileText size={14} color="var(--accent-cyan)" /> Clinician Report
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="nested-child-btn"
-                    onClick={() => { onOpenRemindersModal(); onCloseMobile(); }}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                      <Bell size={14} color="var(--accent-amber)" /> Reminders
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="nested-child-btn"
-                    onClick={() => { onOpenImportModal(); onCloseMobile(); }}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                      <Upload size={14} /> Import CSV
-                    </span>
-                  </button>
-                  <button type="button" className="nested-child-btn" onClick={handleExportCsv}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                      <Download size={14} /> Export CSV
-                    </span>
-                  </button>
-                  <a
-                    href="https://github.com/neutr0nslayer/FitPulse-PRO/releases"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="nested-child-btn"
-                    style={{ textDecoration: 'none', color: 'var(--accent)' }}
-                    onClick={onCloseMobile}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                      <Download size={14} /> Downloads
-                    </span>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </nav>
-      </div>
-
-      {/* Bottom Anchored SETTINGS (right before Login / Account) */}
-      <div className="nested-sidebar-footer">
-        <div className="nested-settings-anchor">
-          <button
-            type="button"
-            className={`nested-parent-btn ${settingsExpanded ? 'active' : ''}`}
-            onClick={() => setSettingsExpanded((s) => !s)}
-            aria-expanded={settingsExpanded}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
-              <span className="nested-parent-icon"><Settings size={17} /></span>
-              <span>Settings</span>
-            </span>
-            <span className={`nested-chevron ${settingsExpanded ? 'open' : ''}`}>
-              <ChevronRight size={15} />
-            </span>
-          </button>
-
-          <div className={`nested-accordion ${settingsExpanded ? 'open' : ''}`}>
-            <div className="nested-accordion-inner">
-              <div className="nested-children-tree">
-                <button
-                  type="button"
-                  className="nested-child-btn"
-                  onClick={() => onToggleUnit(unit === 'kg' ? 'lbs' : 'kg')}
-                >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                    <Scale size={14} /> Units
-                  </span>
-                  <span className="nested-tool-badge">{unit.toUpperCase()}</span>
-                </button>
-                <button type="button" className="nested-child-btn" onClick={onToggleTheme}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                    {theme === 'light' ? <Moon size={14} /> : <Sun size={14} />} Theme
-                  </span>
-                  <span className="nested-tool-badge">{theme === 'light' ? 'Light' : 'Dark'}</span>
-                </button>
-                <button type="button" className="nested-child-btn" onClick={onTogglePrivacy}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                    {privacyMode ? <EyeOff size={14} color="var(--accent)" /> : <Eye size={14} />} Privacy
-                  </span>
-                  <span className="nested-tool-badge">{privacyMode ? 'On' : 'Off'}</span>
-                </button>
-                {canInstallPwa && (
-                  <button
-                    type="button"
-                    className="nested-child-btn"
-                    style={{ color: 'var(--accent)' }}
-                    onClick={() => { onInstallPwa(); onCloseMobile(); }}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                      <Smartphone size={14} /> Install App
-                    </span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-        {!offlineMobileMode && (!isOnline || pendingSyncCount > 0 || isSyncing) && (
-          <button
-            type="button"
-            className="nested-sync-strip"
-            onClick={() => {
-              if (isOnline && pendingSyncCount > 0 && !isSyncing) onSyncNow();
-            }}
-          >
-            {!isOnline ? (
-              <>
-                <WifiOff size={13} color="var(--accent-amber)" />
-                <span>Offline{pendingSyncCount > 0 ? ` (${pendingSyncCount} queued)` : ''}</span>
-              </>
-            ) : isSyncing ? (
-              <>
-                <RefreshCw size={13} color="var(--accent)" />
-                <span>Syncing...</span>
-              </>
-            ) : (
-              <>
-                <Cloud size={13} color="var(--accent)" />
-                <span>Sync {pendingSyncCount} pending</span>
-              </>
-            )}
-          </button>
-        )}
-
-        {offlineMobileMode ? (
-          <div style={{ display: 'flex', gap: '6px' }}>
-            <button
-              type="button"
-              className="btn-secondary"
-              style={{ flex: 1, justifyContent: 'flex-start', padding: '8px 10px' }}
-              onClick={() => { onOpenLocalProfileModal?.(); onCloseMobile(); }}
-            >
-              <User size={15} color="var(--accent)" />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {activeLocalProfile?.name || 'Profile'}
-              </span>
-            </button>
-            {activeLocalProfile?.pin && onLockProfile && (
-              <button
-                type="button"
-                className="btn-secondary"
-                style={{ padding: '8px 10px', color: 'var(--accent-amber)' }}
-                onClick={() => { onLockProfile(); onCloseMobile(); }}
-                title="Lock with PIN"
-              >
-                <Lock size={15} />
-              </button>
-            )}
-          </div>
-        ) : user ? (
-          <div style={{ display: 'flex', gap: '6px' }}>
-            <button
-              type="button"
-              className="btn-secondary"
-              style={{ flex: 1, justifyContent: 'flex-start', padding: '8px 10px' }}
-              onClick={() => { onOpenSettingsModal(); onCloseMobile(); }}
-            >
-              <Settings size={15} color="var(--accent)" />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {user.name.split(' ')[0]}
-              </span>
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              style={{ padding: '8px 10px', color: 'var(--accent-rose)' }}
-              onClick={() => { logout(); onCloseMobile(); }}
-              title="Log Out"
-            >
-              <LogOut size={15} />
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="btn-secondary"
-            style={{ width: '100%', justifyContent: 'center' }}
-            onClick={() => { onOpenAuthModal('login'); onCloseMobile(); }}
-          >
-            <LogIn size={15} color="var(--accent)" /> <span>Log In / Sign Up</span>
-          </button>
-        )}
-      </div>
-      </>
-      )}
-    </div>
-  );
+  const profileRole = offlineMobileMode
+    ? 'Offline Local'
+    : user
+      ? 'Cloud Sync'
+      : 'Sign in to sync';
 
   return (
     <>
-      {/* Desktop Fixed Collapsible Nested Sidebar */}
-      <aside className={`nested-sidebar-desktop ${isCollapsed ? 'collapsed' : ''}`} aria-label="Sidebar Navigation">
-        {sidebarContent(false)}
-      </aside>
-
-      {/* Mobile Slide-Out Drawer */}
+      {/* Mobile dim backdrop when icon rail is expanded */}
       <div
-        className={`mobile-drawer-backdrop ${isMobileOpen ? 'open' : ''}`}
-        onClick={onCloseMobile}
-        aria-hidden={!isMobileOpen}
+        className={`rail-mobile-backdrop ${!isCollapsed ? 'open' : ''}`}
+        onClick={() => onCollapse?.()}
+        aria-hidden={isCollapsed}
+      />
+
+      {/* Unified Floating Collapsible Icon Rail (Desktop & Mobile) */}
+      <aside
+        className={`collapsible-rail ${isCollapsed ? 'collapsed' : 'expanded'}`}
+        aria-label="Main Navigation"
       >
-        <aside
-          className={`mobile-drawer-panel ${isMobileOpen ? 'open' : ''}`}
-          onClick={(e) => e.stopPropagation()}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile Navigation"
-        >
-          {sidebarContent(true)}
-        </aside>
-      </div>
-    </>
-  );
-};
+        {/* Top Brand Row */}
+        <div className="rail-brand-row">
+          <div className="nested-brand-badge" title="FitPulse Pro">
+            <Activity size={18} />
+          </div>
+          {!isCollapsed && (
+            <div className="rail-brand-text">
+              <div style={{ fontFamily: 'var(--font-primary)', fontWeight: 800, fontSize: '1.02rem', color: 'var(--text-main)', lineHeight: 1.1 }}>
+                FitPulse
+              </div>
+              <div style={{ fontSize: '0.68rem', fontWeight: 600, color: 'var(--accent)' }}>
+                {offlineMobileMode ? 'Offline Pro' : user ? 'Cloud Pro' : 'Preview'}
+              </div>
+            </div>
+          )}
+        </div>
 
-/* ---------------- Mobile Horizontal Secondary Tabs ---------------- */
-interface MobileSecondaryTabsProps {
-  activeSection: MainSectionId;
-  activeSubTab: string;
-  onSelectSubTab: (subTab: string) => void;
-}
-
-export const MobileSecondaryTabs: React.FC<MobileSecondaryTabsProps> = ({
-  activeSection,
-  activeSubTab,
-  onSelectSubTab,
-}) => {
-  const currentConfig = NAV_STRUCTURE.find((s) => s.id === activeSection) || NAV_STRUCTURE[0];
-  const activeRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    activeRef.current?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-  }, [activeSection, activeSubTab]);
-
-  if (currentConfig.subItems.length === 0) return null;
-
-  return (
-    <div className="mobile-secondary-bar" role="tablist" aria-label={`${currentConfig.label} Subsections`}>
-      <div className="mobile-secondary-track">
-        {currentConfig.subItems.map((sub) => {
-          const isActive = sub.id === activeSubTab;
-          return (
-            <button
-              key={sub.id}
-              ref={isActive ? activeRef : null}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              className={`mobile-secondary-tab ${isActive ? 'active' : ''}`}
-              onClick={() => onSelectSubTab(sub.id)}
-            >
-              {sub.icon}
-              <span>{sub.label}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
-
-/* ---------------- Mobile Bottom Navigation (Overview | Personal | GLP-1 | More) ---------------- */
-interface MobileBottomNavigationProps {
-  activeSection: MainSectionId;
-  onSelectSection: (section: MainSectionId) => void;
-  onOpenMore: () => void;
-}
-
-export const MobileBottomNavigation: React.FC<MobileBottomNavigationProps> = ({
-  activeSection,
-  onSelectSection,
-  onOpenMore,
-}) => {
-  const primaryThree = NAV_STRUCTURE.filter((n) => n.id !== 'home').slice(0, 3); // Overview, Personal, GLP-1
-  const isMoreActive = activeSection === 'home' || activeSection === 'photos' || activeSection === 'history';
-
-  return (
-    <nav className="nav-mobile-bottom" aria-label="Mobile Quick Navigation">
-      {primaryThree.map((item) => (
+        {/* Quick Add Log Action */}
         <button
-          key={item.id}
           type="button"
-          className={`nav-mobile-btn ${item.id === activeSection ? 'active' : ''}`}
-          onClick={() => onSelectSection(item.id)}
+          className={`btn-primary rail-add-btn ${isCollapsed ? 'icon-only' : ''}`}
+          onClick={() => {
+            onOpenAddModal();
+            closeIfMobile();
+          }}
+          title="Add Weight / Health Log"
+          aria-label="Add Log"
         >
-          {item.icon}
-          <span>{item.label}</span>
+          <Plus size={17} />
+          {!isCollapsed && <span>Add Log</span>}
         </button>
-      ))}
-      <button
-        type="button"
-        className={`nav-mobile-btn ${isMoreActive ? 'active' : ''}`}
-        onClick={onOpenMore}
-        aria-label="More Navigation Options"
-      >
-        <MoreHorizontal size={19} />
-        <span>More</span>
-      </button>
-    </nav>
+
+        <div className="rail-divider" />
+
+        {/* Scrollable Primary Navigation Items */}
+        <div className="nested-nav-scroll">
+          <nav aria-label="Primary Sections" className="nested-nav-group">
+            {NAV_STRUCTURE.filter((s) => !(hideHomeNav && s.id === 'home')).map((section) => {
+              const isActiveSection = section.id === activeSection;
+              const isExpanded = !isCollapsed && expandedSection === section.id;
+
+              return (
+                <div key={section.id} className="nested-section-block">
+                  <button
+                    type="button"
+                    className={`nested-parent-btn rail-nav-btn ${isActiveSection ? 'active' : ''} ${isCollapsed ? 'icon-only' : ''}`}
+                    onClick={() => handleParentClick(section)}
+                    aria-expanded={!isCollapsed && section.subItems.length > 0 ? isExpanded : undefined}
+                    title={section.label}
+                  >
+                    <span className="rail-btn-left">
+                      <span className="nested-parent-icon">{section.icon}</span>
+                      {!isCollapsed && <span className="rail-btn-label">{section.label}</span>}
+                    </span>
+                    {!isCollapsed && section.subItems.length > 0 && (
+                      <span className={`nested-chevron ${isExpanded ? 'open' : ''}`}>
+                        <ChevronRight size={15} />
+                      </span>
+                    )}
+                    {isCollapsed && section.id === 'history' && records.length > 0 && (
+                      <span className="rail-mini-dot" />
+                    )}
+                  </button>
+
+                  {!isCollapsed && section.subItems.length > 0 && (
+                    <div className={`nested-accordion ${isExpanded ? 'open' : ''}`}>
+                      <div className="nested-accordion-inner">
+                        <div className="nested-children-tree">
+                          {section.subItems.map((sub) => {
+                            const isSubActive = isActiveSection && sub.id === activeSubTab;
+                            return (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                className={`nested-child-btn ${isSubActive ? 'active' : ''}`}
+                                onClick={() => {
+                                  onSelectSubTab(section.id, sub.id);
+                                  closeIfMobile();
+                                }}
+                                aria-current={isSubActive ? 'page' : undefined}
+                              >
+                                <span>{sub.label}</span>
+                                {section.id === 'history' && sub.id === 'log' && (
+                                  <span className="nested-count-pill">{records.length}</span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {/* Tools Section */}
+            <div className="nested-section-block">
+              <button
+                type="button"
+                className={`nested-parent-btn rail-nav-btn ${!isCollapsed && expandedSection === 'tools' ? 'active' : ''} ${isCollapsed ? 'icon-only' : ''}`}
+                onClick={handleToolsClick}
+                aria-expanded={!isCollapsed ? expandedSection === 'tools' : undefined}
+                title="Tools"
+              >
+                <span className="rail-btn-left">
+                  <span className="nested-parent-icon"><Wrench size={17} /></span>
+                  {!isCollapsed && <span className="rail-btn-label">Tools</span>}
+                </span>
+                {!isCollapsed && (
+                  <span className={`nested-chevron ${expandedSection === 'tools' ? 'open' : ''}`}>
+                    <ChevronRight size={15} />
+                  </span>
+                )}
+              </button>
+
+              {!isCollapsed && (
+                <div className={`nested-accordion ${expandedSection === 'tools' ? 'open' : ''}`}>
+                  <div className="nested-accordion-inner">
+                    <div className="nested-children-tree">
+                      <button
+                        type="button"
+                        className="nested-child-btn"
+                        onClick={() => { onOpenGoalModal(); closeIfMobile(); }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                          <Target size={14} /> Edit Target Goal
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="nested-child-btn"
+                        onClick={() => { onOpenImportModal(); closeIfMobile(); }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                          <Upload size={14} /> Import CSV
+                        </span>
+                      </button>
+                      <button type="button" className="nested-child-btn" onClick={handleExportCsv}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                          <Download size={14} /> Export CSV
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="nested-child-btn"
+                        onClick={() => { onOpenClinicianReport(); closeIfMobile(); }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                          <FileText size={14} /> Clinician Report
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="nested-child-btn"
+                        onClick={() => { onOpenRemindersModal(); closeIfMobile(); }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                          <Bell size={14} /> Reminders
+                        </span>
+                      </button>
+                      {!hideHomeNav && (
+                        <a
+                          href="https://github.com/neutr0nslayer/FitPulse-PRO/releases"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="nested-child-btn"
+                          style={{ textDecoration: 'none', color: 'var(--accent)' }}
+                          onClick={closeIfMobile}
+                        >
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                            <Download size={14} /> Downloads
+                          </span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </nav>
+        </div>
+
+        {/* Bottom Anchored: Settings, User Card, and Collapse/Expand Toggle */}
+        <div className="rail-footer">
+          {/* Settings */}
+          <div className="nested-settings-anchor">
+            <button
+              type="button"
+              className={`nested-parent-btn rail-nav-btn ${!isCollapsed && settingsExpanded ? 'active' : ''} ${isCollapsed ? 'icon-only' : ''}`}
+              onClick={handleSettingsClick}
+              aria-expanded={!isCollapsed ? settingsExpanded : undefined}
+              title="Settings"
+            >
+              <span className="rail-btn-left">
+                <span className="nested-parent-icon"><Settings size={17} /></span>
+                {!isCollapsed && <span className="rail-btn-label">Settings</span>}
+              </span>
+              {!isCollapsed && (
+                <span className={`nested-chevron ${settingsExpanded ? 'open' : ''}`}>
+                  <ChevronRight size={15} />
+                </span>
+              )}
+            </button>
+
+            {!isCollapsed && (
+              <div className={`nested-accordion ${settingsExpanded ? 'open' : ''}`}>
+                <div className="nested-accordion-inner">
+                  <div className="nested-children-tree">
+                    <button
+                      type="button"
+                      className="nested-child-btn"
+                      onClick={() => onToggleUnit(unit === 'kg' ? 'lbs' : 'kg')}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                        <Scale size={14} /> Units
+                      </span>
+                      <span className="nested-tool-badge">{unit.toUpperCase()}</span>
+                    </button>
+                    <button type="button" className="nested-child-btn" onClick={onToggleTheme}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                        {theme === 'light' ? <Moon size={14} /> : <Sun size={14} />} Theme
+                      </span>
+                      <span className="nested-tool-badge">{theme === 'light' ? 'Light' : 'Dark'}</span>
+                    </button>
+                    <button type="button" className="nested-child-btn" onClick={onTogglePrivacy}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                        {privacyMode ? <EyeOff size={14} color="var(--accent)" /> : <Eye size={14} />} Privacy
+                      </span>
+                      <span className="nested-tool-badge">{privacyMode ? 'On' : 'Off'}</span>
+                    </button>
+                    {canInstallPwa && (
+                      <button
+                        type="button"
+                        className="nested-child-btn"
+                        style={{ color: 'var(--accent)' }}
+                        onClick={() => { onInstallPwa(); closeIfMobile(); }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                          <Smartphone size={14} /> Install App
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Sync Status Strip (when expanded & needed) */}
+          {!isCollapsed && !offlineMobileMode && (!isOnline || pendingSyncCount > 0 || isSyncing) && (
+            <button
+              type="button"
+              className="nested-sync-strip"
+              onClick={() => {
+                if (isOnline && pendingSyncCount > 0 && !isSyncing) onSyncNow();
+              }}
+            >
+              {!isOnline ? (
+                <>
+                  <WifiOff size={13} color="var(--accent-amber)" />
+                  <span>Offline{pendingSyncCount > 0 ? ` (${pendingSyncCount} queued)` : ''}</span>
+                </>
+              ) : isSyncing ? (
+                <>
+                  <RefreshCw size={13} color="var(--accent)" />
+                  <span>Syncing...</span>
+                </>
+              ) : (
+                <>
+                  <Cloud size={13} color="var(--accent)" />
+                  <span>Sync {pendingSyncCount} pending</span>
+                </>
+              )}
+            </button>
+          )}
+
+          {/* User / Profile Card (inspired by reference bottom card) */}
+          <div className={`rail-user-card ${isCollapsed ? 'collapsed' : ''}`}>
+            <button
+              type="button"
+              className="rail-user-main"
+              onClick={() => {
+                if (offlineMobileMode && onOpenLocalProfileModal) {
+                  onOpenLocalProfileModal();
+                } else if (user) {
+                  onOpenSettingsModal();
+                } else {
+                  onOpenAuthModal('login');
+                }
+                closeIfMobile();
+              }}
+              title={profileName}
+            >
+              <span className="rail-avatar">{profileInitial}</span>
+              {!isCollapsed && (
+                <span className="rail-user-meta">
+                  <span className="rail-user-name">{profileName}</span>
+                  <span className="rail-user-role">{profileRole}</span>
+                </span>
+              )}
+            </button>
+
+            {offlineMobileMode && activeLocalProfile?.pin && onLockProfile ? (
+              <button
+                type="button"
+                className="rail-user-action"
+                onClick={() => { onLockProfile(); closeIfMobile(); }}
+                title="Lock with PIN"
+                aria-label="Lock with PIN"
+              >
+                <Lock size={15} color="var(--accent-amber)" />
+              </button>
+            ) : !offlineMobileMode && user ? (
+              <button
+                type="button"
+                className="rail-user-action"
+                onClick={() => { logout(); closeIfMobile(); }}
+                title="Log Out"
+                aria-label="Log Out"
+              >
+                <LogOut size={15} color="var(--accent-rose)" />
+              </button>
+            ) : !offlineMobileMode ? (
+              <button
+                type="button"
+                className="rail-user-action"
+                onClick={() => { onOpenAuthModal('login'); closeIfMobile(); }}
+                title="Log In / Sign Up"
+                aria-label="Log In"
+              >
+                <LogIn size={15} color="var(--accent)" />
+              </button>
+            ) : null}
+          </div>
+
+          {/* Bottom Collapse / Expand Chevron (> / <) */}
+          <button
+            type="button"
+            className="rail-collapse-toggle"
+            onClick={onToggleCollapse}
+            title={isCollapsed ? 'Expand navigation' : 'Collapse navigation'}
+            aria-label={isCollapsed ? 'Expand navigation' : 'Collapse navigation'}
+          >
+            {isCollapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
+          </button>
+        </div>
+      </aside>
+    </>
   );
 };

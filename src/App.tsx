@@ -57,8 +57,6 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import {
   getDefaultSubTab,
   MainSectionId,
-  MobileBottomNavigation,
-  MobileSecondaryTabs,
   NAV_STRUCTURE,
   NestedSidebar,
 } from './components/NavigationRail';
@@ -111,11 +109,12 @@ const DashboardContent: React.FC = () => {
   });
   const [isLocalProfileModalOpen, setIsLocalProfileModalOpen] = useState<boolean>(false);
 
-  // Nested Sidebar navigation state
+  // Collapsible Icon Rail navigation state (collapsed by default on mobile, expanded on desktop)
   const [activeSection, setActiveSection] = useState<MainSectionId>('overview');
   const [activeSubTab, setActiveSubTab] = useState<string>(getDefaultSubTab('overview'));
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
-  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState<boolean>(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.innerWidth <= 900
+  );
   const [isDemoPreview, setIsDemoPreview] = useState<boolean>(false);
 
   const [records, setRecords] = useState<WeightRecord[]>([]);
@@ -695,7 +694,7 @@ const DashboardContent: React.FC = () => {
 
   return (
     <div className={`app-shell ${privacyMode ? 'privacy-mode' : ''}`}>
-      {/* Single Main Nested Accordion Sidebar (Desktop Fixed Collapsible + Mobile Slide-Out Drawer) */}
+      {/* Unified Collapsible Icon Navigation Rail (Desktop & Mobile) */}
       <NestedSidebar
         activeSection={activeSection}
         activeSubTab={activeSubTab}
@@ -703,8 +702,8 @@ const DashboardContent: React.FC = () => {
         onSelectSubTab={handleSelectSectionAndSubTab}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((c) => !c)}
-        isMobileOpen={isMobileDrawerOpen}
-        onCloseMobile={() => setIsMobileDrawerOpen(false)}
+        onCollapse={() => setIsSidebarCollapsed(true)}
+        onExpand={() => setIsSidebarCollapsed(false)}
         unit={unit}
         onToggleUnit={handleToggleUnit}
         onOpenAddModal={() => setIsAddModalOpen(true)}
@@ -732,22 +731,8 @@ const DashboardContent: React.FC = () => {
         onLockProfile={() => setIsPinUnlocked(false)}
       />
 
-      {/* Mobile Bottom Navigation */}
-      <MobileBottomNavigation
-        activeSection={activeSection}
-        onSelectSection={handleSelectSection}
-        onOpenMore={() => setIsMobileDrawerOpen(true)}
-      />
-
       {/* Headerless Scrollable Main Canvas */}
       <div className={`app-workspace ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-        {/* Mobile Horizontal Secondary Tabs */}
-        <MobileSecondaryTabs
-          activeSection={activeSection}
-          activeSubTab={activeSubTab}
-          onSelectSubTab={handleSelectSubTab}
-        />
-
         <main className="app-main-content">
           {/* Clean Inline Page Heading */}
           <div className="page-inline-header">
