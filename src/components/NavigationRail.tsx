@@ -402,6 +402,18 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
                       <Download size={14} /> Export CSV
                     </span>
                   </button>
+                  <a
+                    href="https://github.com/neutr0nslayer/Weight-Tracker/releases"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="nested-child-btn"
+                    style={{ textDecoration: 'none', color: 'var(--accent)' }}
+                    onClick={onCloseMobile}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                      <Smartphone size={14} /> Download APKs
+                    </span>
+                  </a>
                 </div>
               </div>
             </div>
