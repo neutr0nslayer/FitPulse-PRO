@@ -19,6 +19,8 @@ export interface SignupPayload {
   password: string;
   defaultHeightCm?: number;
   unitPreference?: UnitSystem;
+  startWeight?: number;
+  targetWeight?: number;
 }
 
 export interface LoginPayload {

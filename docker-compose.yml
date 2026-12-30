@@ -8,6 +8,14 @@ services:
     container_name: fitpulse-health-dashboard
     restart: always
     ports:
-      - "8085:80"
+      - "8085:3000"
+    volumes:
+      - fitpulse-data:/app/data
     environment:
       - NODE_ENV=production
+      - PORT=3000
+      - JWT_SECRET=fitpulse_pro_secret_jwt_key_2026
+
+volumes:
+  fitpulse-data:
+    driver: local

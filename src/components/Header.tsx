@@ -1,5 +1,20 @@
 import React, { useRef } from 'react';
-import { Activity, Plus, Target, Download, Upload, Scale, User as UserIcon, LogOut, Settings, LogIn, Ruler } from 'lucide-react';
+import {
+  Activity,
+  Plus,
+  Target,
+  Download,
+  Upload,
+  User as UserIcon,
+  LogOut,
+  Settings,
+  LogIn,
+  Ruler,
+  WifiOff,
+  Cloud,
+  RefreshCw,
+  Smartphone,
+} from 'lucide-react';
 import { UnitSystem, WeightRecord } from '../types/health';
 import { parseSamsungCsv } from '../utils/csvParser';
 import { useAuth } from '../context/AuthContext';
@@ -13,6 +28,12 @@ interface HeaderProps {
   onOpenSettingsModal: () => void;
   records: WeightRecord[];
   onImportRecords: (newRecords: WeightRecord[]) => void;
+  isOnline: boolean;
+  isSyncing: boolean;
+  pendingSyncCount: number;
+  onSyncNow: () => void;
+  canInstallPwa: boolean;
+  onInstallPwa: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -24,6 +45,12 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSettingsModal,
   records,
   onImportRecords,
+  isOnline,
+  isSyncing,
+  pendingSyncCount,
+  onSyncNow,
+  canInstallPwa,
+  onInstallPwa,
 }) => {
   const { user, logout } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -106,6 +133,81 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* User Profile Bar / Auth Controls */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }} className="header-actions">
+
+          {/* PWA Online / Offline & Sync Status Pill */}
+          <button
+            type="button"
+            onClick={() => { if (isOnline && pendingSyncCount > 0 && !isSyncing) onSyncNow(); }}
+            title={
+              !isOnline
+                ? 'Offline mode — changes are saved locally and will sync automatically when back online'
+                : isSyncing
+                ? 'Syncing offline changes to server...'
+                : pendingSyncCount > 0
+                ? 'Click to sync pending changes now'
+                : 'Connected and synced'
+            }
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 11px',
+              borderRadius: '10px',
+              fontSize: '0.76rem',
+              fontWeight: 600,
+              cursor: isOnline && pendingSyncCount > 0 && !isSyncing ? 'pointer' : 'default',
+              border: !isOnline
+                ? '1px solid rgba(245, 158, 11, 0.4)'
+                : pendingSyncCount > 0 || isSyncing
+                ? '1px solid rgba(6, 182, 212, 0.4)'
+                : '1px solid rgba(16, 185, 129, 0.3)',
+              background: !isOnline
+                ? 'rgba(245, 158, 11, 0.14)'
+                : pendingSyncCount > 0 || isSyncing
+                ? 'rgba(6, 182, 212, 0.14)'
+                : 'rgba(16, 185, 129, 0.1)',
+              color: !isOnline
+                ? '#fbbf24'
+                : pendingSyncCount > 0 || isSyncing
+                ? '#22d3ee'
+                : '#10b981',
+            }}
+          >
+            {!isOnline ? (
+              <>
+                <WifiOff size={14} />
+                <span>Offline{pendingSyncCount > 0 ? ` • ${pendingSyncCount} queued` : ''}</span>
+              </>
+            ) : isSyncing ? (
+              <>
+                <RefreshCw size={14} />
+                <span>Syncing...</span>
+              </>
+            ) : pendingSyncCount > 0 ? (
+              <>
+                <RefreshCw size={14} />
+                <span>Sync {pendingSyncCount}</span>
+              </>
+            ) : (
+              <>
+                <Cloud size={14} />
+                <span>{user ? 'Synced' : 'Online'}</span>
+              </>
+            )}
+          </button>
+
+          {/* Install PWA Button (when installable) */}
+          {canInstallPwa && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={onInstallPwa}
+              title="Install FitPulse Pro as an offline app"
+              style={{ borderColor: 'rgba(16, 185, 129, 0.4)', color: '#10b981' }}
+            >
+              <Smartphone size={15} /> <span className="btn-label">Install</span>
+            </button>
+          )}
 
           {/* Unit Toggle */}
           <div className="pill-selector" style={{ background: 'rgba(0, 0, 0, 0.5)' }}>

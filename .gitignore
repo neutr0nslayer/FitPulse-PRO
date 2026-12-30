@@ -48,3 +48,5 @@ pnpm-debug.log*
 ehthumbs.db
 Thumbs.db
 *.csv
+
+fitpulse_report.html

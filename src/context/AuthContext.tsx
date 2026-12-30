@@ -1,6 +1,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, LoginPayload, SignupPayload, UserSettingsPayload } from '../types/auth';
 import { api, getStoredToken, setStoredToken } from '../utils/api';
+import {
+  enqueueSyncOp,
+  isLikelyNetworkError,
+  loadCachedUser,
+  saveCachedUser,
+} from '../utils/offlineSync';
 
 interface AuthContextType {
   user: User | null;
@@ -15,7 +21,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(() => loadCachedUser());
   const [token, setToken] = useState<string | null>(getStoredToken());
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -23,6 +29,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const initAuth = async () => {
       const storedToken = getStoredToken();
       if (!storedToken) {
+        saveCachedUser(null);
+        setUser(null);
+        setIsLoading(false);
+        return;
+      }
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        const cached = loadCachedUser();
+        if (cached) setUser(cached);
         setIsLoading(false);
         return;
       }
@@ -30,10 +45,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const userProfile = await api.getCurrentUser();
         setUser(userProfile);
+        saveCachedUser(userProfile);
       } catch (err) {
-        console.error('Failed to load user profile with stored token', err);
-        setStoredToken(null);
-        setToken(null);
+        if (isLikelyNetworkError(err)) {
+          const cached = loadCachedUser();
+          if (cached) {
+            setUser(cached);
+          }
+        } else {
+          console.error('Failed to load user profile with stored token', err);
+          setStoredToken(null);
+          setToken(null);
+          saveCachedUser(null);
+          setUser(null);
+        }
       } finally {
         setIsLoading(false);
       }
@@ -47,6 +72,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setStoredToken(res.token);
     setToken(res.token);
     setUser(res.user);
+    saveCachedUser(res.user);
   };
 
   const signup = async (payload: SignupPayload) => {
@@ -54,18 +80,50 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setStoredToken(res.token);
     setToken(res.token);
     setUser(res.user);
+    saveCachedUser(res.user);
   };
 
   const logout = () => {
     setStoredToken(null);
     setToken(null);
     setUser(null);
+    saveCachedUser(null);
   };
 
   const updateUserSettings = async (payload: UserSettingsPayload): Promise<User> => {
-    const updatedUser = await api.updateSettings(payload);
-    setUser(updatedUser);
-    return updatedUser;
+    if (user && (typeof navigator !== 'undefined' && !navigator.onLine)) {
+      const optimistic: User = {
+        ...user,
+        name: payload.name !== undefined ? payload.name.trim() : user.name,
+        defaultHeightCm: payload.defaultHeightCm !== undefined ? payload.defaultHeightCm : user.defaultHeightCm,
+        unitPreference: payload.unitPreference !== undefined ? payload.unitPreference : user.unitPreference,
+      };
+      setUser(optimistic);
+      saveCachedUser(optimistic);
+      enqueueSyncOp({ userId: user.id, type: 'UPDATE_SETTINGS', payload });
+      return optimistic;
+    }
+
+    try {
+      const updatedUser = await api.updateSettings(payload);
+      setUser(updatedUser);
+      saveCachedUser(updatedUser);
+      return updatedUser;
+    } catch (err) {
+      if (user && isLikelyNetworkError(err)) {
+        const optimistic: User = {
+          ...user,
+          name: payload.name !== undefined ? payload.name.trim() : user.name,
+          defaultHeightCm: payload.defaultHeightCm !== undefined ? payload.defaultHeightCm : user.defaultHeightCm,
+          unitPreference: payload.unitPreference !== undefined ? payload.unitPreference : user.unitPreference,
+        };
+        setUser(optimistic);
+        saveCachedUser(optimistic);
+        enqueueSyncOp({ userId: user.id, type: 'UPDATE_SETTINGS', payload });
+        return optimistic;
+      }
+      throw err;
+    }
   };
 
   return (

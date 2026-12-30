@@ -31,7 +31,19 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
     headers,
   });
 
-  const data = await response.json();
+  const contentType = response.headers.get('content-type') || '';
+  let data: any;
+
+  if (contentType.includes('application/json')) {
+    data = await response.json();
+  } else {
+    const text = await response.text();
+    if (!response.ok) {
+      throw new Error(`API request failed with status ${response.status}: ${text.slice(0, 120)}`);
+    }
+    // Received HTML when expecting JSON (e.g. proxy misconfiguration or backend not running)
+    throw new Error('API server returned an HTML response instead of JSON. Ensure the backend Express server is running and proxying /api requests.');
+  }
 
   if (!response.ok) {
     throw new Error(data.error || 'An error occurred during API call');

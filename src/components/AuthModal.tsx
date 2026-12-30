@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { X, LogIn, UserPlus, Mail, Lock, User as UserIcon, Ruler, Scale, AlertCircle, Sparkles } from 'lucide-react';
+import { X, LogIn, UserPlus, Mail, Lock, User as UserIcon, Ruler, Scale, AlertCircle, Sparkles, Target } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { UnitSystem } from '../types/health';
+import { kgToLbs, lbsToKg } from '../utils/storage';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -17,13 +18,44 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [defaultHeightCm, setDefaultHeightCm] = useState('178');
   const [unitPreference, setUnitPreference] = useState<UnitSystem>('kg');
+  const [startWeight, setStartWeight] = useState('85.0');
+  const [targetWeight, setTargetWeight] = useState('75.0');
+  const [defaultHeightCm, setDefaultHeightCm] = useState('178');
 
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
+
+  const handleUnitChange = (newUnit: UnitSystem) => {
+    if (newUnit === unitPreference) return;
+    
+    // Adjust starting weight and target weight when toggling units
+    const currentStart = parseFloat(startWeight);
+    if (!isNaN(currentStart) && currentStart > 0) {
+      if (newUnit === 'lbs') {
+        setStartWeight(kgToLbs(currentStart).toString());
+      } else {
+        setStartWeight(lbsToKg(currentStart).toString());
+      }
+    } else {
+      setStartWeight(newUnit === 'lbs' ? '185.0' : '85.0');
+    }
+
+    const currentTarget = parseFloat(targetWeight);
+    if (!isNaN(currentTarget) && currentTarget > 0) {
+      if (newUnit === 'lbs') {
+        setTargetWeight(kgToLbs(currentTarget).toString());
+      } else {
+        setTargetWeight(lbsToKg(currentTarget).toString());
+      }
+    } else {
+      setTargetWeight(newUnit === 'lbs' ? '165.0' : '75.0');
+    }
+
+    setUnitPreference(newUnit);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,12 +66,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
       if (mode === 'login') {
         await login({ email, password });
       } else {
+        const heightNum = parseFloat(defaultHeightCm) || 178;
+        const startWeightNum = parseFloat(startWeight) || (unitPreference === 'lbs' ? 185 : 85);
+        const targetWeightNum = parseFloat(targetWeight) || (unitPreference === 'lbs' ? 165 : 75);
+
         await signup({
           name,
           email,
           password,
-          defaultHeightCm: parseFloat(defaultHeightCm) || 178,
-          unitPreference
+          defaultHeightCm: heightNum,
+          unitPreference,
+          startWeight: startWeightNum,
+          targetWeight: targetWeightNum,
         });
       }
       onClose();
@@ -67,7 +105,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
     <div className="modal-overlay" onClick={onClose}>
       <div
         className="glass-card modal-content"
-        style={{ width: '100%', maxWidth: '440px', padding: '30px', borderRadius: '24px' }}
+        style={{ width: '100%', maxWidth: '480px', padding: '30px', borderRadius: '24px' }}
         onClick={e => e.stopPropagation()}
       >
         {/* Top Header */}
@@ -78,7 +116,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
               {mode === 'login' ? 'Welcome Back' : 'Create Account'}
             </h2>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-              {mode === 'login' ? 'Access your centralized health dashboard' : 'Join FitPulse Pro to sync & track weight'}
+              {mode === 'login' ? 'Access your centralized health dashboard' : 'Join FitPulse Pro to track your weight & goals'}
             </p>
           </div>
           <button className="btn-secondary" onClick={onClose} style={{ padding: '6px', borderRadius: '50%' }}>
@@ -171,10 +209,50 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
 
           {mode === 'signup' && (
             <>
+              {/* Unit Preference Selector */}
+              <div>
+                <label style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
+                  <Scale size={14} color="#10b981" /> Preferred Unit System
+                </label>
+                <div className="pill-selector">
+                  <button
+                    type="button"
+                    className={`pill-btn ${unitPreference === 'kg' ? 'active' : ''}`}
+                    onClick={() => handleUnitChange('kg')}
+                    style={{ flex: 1, textAlign: 'center' }}
+                  >
+                    Metric (kg / cm)
+                  </button>
+                  <button
+                    type="button"
+                    className={`pill-btn ${unitPreference === 'lbs' ? 'active' : ''}`}
+                    onClick={() => handleUnitChange('lbs')}
+                    style={{ flex: 1, textAlign: 'center' }}
+                  >
+                    Imperial (lbs / in)
+                  </button>
+                </div>
+              </div>
+
+              {/* Starting Weight and Height */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-                    <Ruler size={14} color="#f59e0b" /> Default Height (cm)
+                    <Scale size={14} color="#06b6d4" /> Starting Weight ({unitPreference}) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    placeholder={unitPreference === 'lbs' ? '185.0' : '85.0'}
+                    className="form-input"
+                    value={startWeight}
+                    onChange={e => setStartWeight(e.target.value)}
+                    required
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
+                    <Ruler size={14} color="#f59e0b" /> Height (cm) *
                   </label>
                   <input
                     type="number"
@@ -186,24 +264,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
                     required
                   />
                 </div>
-                <div>
-                  <label style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-                    <Scale size={14} color="#10b981" /> Default Unit
-                  </label>
-                  <select
-                    className="form-input"
-                    value={unitPreference}
-                    onChange={e => setUnitPreference(e.target.value as UnitSystem)}
-                    style={{ height: '42px' }}
-                  >
-                    <option value="kg" style={{ background: '#090d16', color: '#fff' }}>Metric (kg/cm)</option>
-                    <option value="lbs" style={{ background: '#090d16', color: '#fff' }}>Imperial (lbs/in)</option>
-                  </select>
-                </div>
               </div>
 
-              <p style={{ fontSize: '0.75rem', color: 'var(--text-subtle)', marginTop: '-4px' }}>
-                * Your default height will automatically populate new weigh-in logs for accurate BMI tracking.
+              {/* Target Goal Weight */}
+              <div>
+                <label style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
+                  <Target size={14} color="#10b981" /> Target Goal Weight ({unitPreference}) (Optional)
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  placeholder={unitPreference === 'lbs' ? '165.0' : '75.0'}
+                  className="form-input"
+                  value={targetWeight}
+                  onChange={e => setTargetWeight(e.target.value)}
+                />
+              </div>
+
+              <p style={{ fontSize: '0.75rem', color: 'var(--text-subtle)', marginTop: '-2px' }}>
+                * Your starting weight and height initialize your baseline BMI calculations and weight loss trajectory goals.
               </p>
             </>
           )}

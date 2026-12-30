@@ -67,7 +67,7 @@ npm run dev:all
 ### Auth Routes
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/auth/signup` | Register a new account (`name`, `email`, `password`, `defaultHeightCm`, `unitPreference`) |
+| `POST` | `/api/auth/signup` | Register a new account (`name`, `email`, `password`, `defaultHeightCm`, `unitPreference`, `startWeight`, `targetWeight`) |
 | `POST` | `/api/auth/login` | Authenticate user & issue JWT token |
 | `GET` | `/api/auth/me` | Fetch active user profile |
 | `PUT` | `/api/auth/settings` | Update user settings (display name, default height, unit system) |
@@ -86,12 +86,16 @@ npm run dev:all
 
 ## 🐳 Docker Deployment
 
-To build and run the application using Docker Compose:
+The application includes a production-ready, full-stack container setup running the Express REST API, SQLite database with persistent Docker volume storage, and the React frontend bundle.
+
+To build and launch the container with Docker Compose:
 
 ```bash
 docker-compose up --build -d
 ```
-The dashboard will be accessible at [http://localhost:8085](http://localhost:8085).
+
+- **Dashboard & API URL**: [http://localhost:8085](http://localhost:8085)
+- **Data Persistence**: SQLite database is automatically persisted in the `fitpulse-data` Docker volume (`/app/data/health_tracker.db`).
 
 ---
 

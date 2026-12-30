@@ -113,7 +113,7 @@ function authenticateToken(req, res, next) {
 
 // Auth API Routes
 app.post('/api/auth/signup', async (req, res) => {
-  const { name, email, password, defaultHeightCm, unitPreference } = req.body;
+  const { name, email, password, defaultHeightCm, unitPreference, startWeight, targetWeight } = req.body;
 
   if (!name || !email || !password) {
     return res.status(400).json({ error: 'Name, email, and password are required' });
@@ -122,6 +122,8 @@ app.post('/api/auth/signup', async (req, res) => {
   const normalizedEmail = email.toLowerCase().trim();
   const heightVal = parseFloat(defaultHeightCm) || 178.0;
   const unitVal = unitPreference === 'lbs' ? 'lbs' : 'kg';
+  const startWeightInput = startWeight !== undefined && startWeight !== '' ? parseFloat(startWeight) : (unitVal === 'lbs' ? 185.0 : 85.0);
+  const targetWeightInput = targetWeight !== undefined && targetWeight !== '' ? parseFloat(targetWeight) : (unitVal === 'lbs' ? 165.0 : 75.0);
 
   db.get("SELECT id FROM users WHERE email = ?", [normalizedEmail], async (err, row) => {
     if (err) return res.status(500).json({ error: 'Database query failed' });
@@ -139,11 +141,24 @@ app.post('/api/auth/signup', async (req, res) => {
         function (err) {
           if (err) return res.status(500).json({ error: 'Failed to create user account' });
 
-          // Initialize default goal
+          // Initialize goal with user's starting and target weights
           db.run(
             `INSERT INTO goals (user_id, start_weight, target_weight, start_date, target_date, unit, updated_at)
              VALUES (?, ?, ?, ?, ?, ?, ?)`,
-            [userId, 100.0, 75.0, new Date().toISOString().split('T')[0], '2026-12-31', unitVal, createdAt]
+            [userId, startWeightInput, targetWeightInput, new Date().toISOString().split('T')[0], '2026-12-31', unitVal, createdAt]
+          );
+
+          // Convert weight to kg for base storage in records
+          const startWeightKg = unitVal === 'lbs' ? parseFloat((startWeightInput / 2.20462).toFixed(1)) : parseFloat(startWeightInput.toFixed(1));
+          const heightMeters = heightVal / 100;
+          const bmi = parseFloat((startWeightKg / (heightMeters * heightMeters)).toFixed(1));
+          const formattedTime = new Date().toISOString().replace('T', ' ').substring(0, 19) + '.000';
+
+          // Insert initial baseline record for the user
+          db.run(
+            `INSERT INTO records (id, user_id, start_time, weight, height, bmi, comment, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            [`rec-${Date.now()}`, userId, formattedTime, startWeightKg, heightVal, bmi, 'Initial Baseline Weight', createdAt]
           );
 
           const user = { id: userId, name: name.trim(), email: normalizedEmail, defaultHeightCm: heightVal, unitPreference: unitVal };
@@ -399,6 +414,20 @@ app.put('/api/goal', authenticateToken, (req, res) => {
     }
   );
 });
+
+// Fallback 404 handler for unknown API routes
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: `API route ${req.method} ${req.originalUrl} not found` });
+});
+
+// Serve static frontend assets if dist folder exists (e.g. Docker / Production)
+const distPath = path.join(__dirname, 'dist');
+if (fs.existsSync(distPath)) {
+  app.use(express.static(distPath));
+  app.use((req, res) => {
+    res.sendFile(path.join(distPath, 'index.html'));
+  });
+}
 
 app.listen(PORT, () => {
   console.log(`FitPulse Centralized API Backend running on http://localhost:${PORT}`);
