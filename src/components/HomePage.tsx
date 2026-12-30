@@ -45,6 +45,8 @@ interface ShowcaseItem {
   title: string;
   desc: string;
   bullets: string[];
+  desktopSrc: string;
+  mobileSrc: string;
   desktopAlt: string;
   mobileAlt: string;
 }
@@ -59,8 +61,10 @@ const SHOWCASE_ITEMS: ShowcaseItem[] = [
     bullets: [
       '14-day rolling average smooths daily water fluctuations',
       'Shaded BMI classification bands calibrated to your height',
-      'Responsive nested sidebar on desktop & bottom bar on mobile',
+      'Collapsible icon navigation rail on both desktop and mobile',
     ],
+    desktopSrc: './screenshots/desktop-overview.png',
+    mobileSrc: './screenshots/mobile-overview.png',
     desktopAlt: 'FitPulse Pro desktop overview dashboard showing trajectory chart and KPIs',
     mobileAlt: 'FitPulse Pro mobile overview showing KPI cards and weight trajectory',
   },
@@ -72,11 +76,13 @@ const SHOWCASE_ITEMS: ShowcaseItem[] = [
     desc: 'Compare month-over-month weight changes, weekly velocity deltas, and moving averages to spot plateaus early.',
     bullets: [
       'Monthly weight loss bar summaries and weekly velocity charts',
-      'Superimposed weight and BMI graph with custom time ranges',
-      'Automatic plateau and milestone smart alerts',
+      'Trailing 4-week velocity with healthy-pace target band',
+      'Weekly weight loss moving average trend analysis',
     ],
-    desktopAlt: 'FitPulse Pro weight analytics and BMI trajectory',
-    mobileAlt: 'FitPulse Pro mobile weight analytics view',
+    desktopSrc: './screenshots/desktop-analytics.png',
+    mobileSrc: './screenshots/mobile-analytics.png',
+    desktopAlt: 'FitPulse Pro monthly weight loss and velocity analytics',
+    mobileAlt: 'FitPulse Pro mobile monthly and velocity analytics view',
   },
   {
     id: 'forecast',
@@ -89,8 +95,10 @@ const SHOWCASE_ITEMS: ShowcaseItem[] = [
       'Interactive What-If Simulator for pace and target scenarios',
       'Model projections are statistical estimates, not medical guarantees',
     ],
-    desktopAlt: 'FitPulse Pro forecasting and trend modeling interface',
-    mobileAlt: 'FitPulse Pro mobile trajectory forecast view',
+    desktopSrc: './screenshots/desktop-forecast.png',
+    mobileSrc: './screenshots/mobile-forecast.png',
+    desktopAlt: 'FitPulse Pro dynamic weight forecasting and backtest interface',
+    mobileAlt: 'FitPulse Pro mobile weight forecast view',
   },
   {
     id: 'glp1',
@@ -103,8 +111,10 @@ const SHOWCASE_ITEMS: ShowcaseItem[] = [
       'Current dose selector and titration window forecast',
       'Body composition, waist-to-height ratio, and clinician PDF export',
     ],
-    desktopAlt: 'FitPulse Pro dashboard supporting GLP-1 and body composition tracking',
-    mobileAlt: 'FitPulse Pro mobile navigation with dedicated GLP-1 tab',
+    desktopSrc: './screenshots/desktop-glp1.png',
+    mobileSrc: './screenshots/mobile-glp1.png',
+    desktopAlt: 'FitPulse Pro GLP-1 injection log and site rotation tracker',
+    mobileAlt: 'FitPulse Pro mobile GLP-1 tracking interface',
   },
   {
     id: 'photos',
@@ -117,8 +127,10 @@ const SHOWCASE_ITEMS: ShowcaseItem[] = [
       'Side-by-side and draggable Before/After comparison slider',
       'Date-tagged entries aligned with your weight timeline',
     ],
-    desktopAlt: 'FitPulse Pro dashboard with private Photos section in sidebar',
-    mobileAlt: 'FitPulse Pro mobile interface with offline-first design',
+    desktopSrc: './screenshots/desktop-photos.png',
+    mobileSrc: './screenshots/mobile-photos.png',
+    desktopAlt: 'FitPulse Pro private on-device progress photography timeline',
+    mobileAlt: 'FitPulse Pro mobile progress photos interface',
   },
 ];
 
@@ -870,8 +882,8 @@ export const HomePage: React.FC<HomePageProps> = ({
               Designed for focus on desktop and speed on mobile.
             </h2>
             <p className="lp-section-sub">
-              Explore the actual FitPulse Pro workspace—crafted in Dark Emerald and Soft Sage
-              neumorphism with responsive navigation tailored to every screen size.
+              Explore the actual FitPulse Pro workspace—crafted in Soft Sage Light and Midnight
+              Slate Dark neumorphism with a unified collapsible icon rail on every screen size.
             </p>
           </div>
 
@@ -904,7 +916,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <div style={{ width: '28px' }} />
                 </div>
                 <img
-                  src="./screenshots/desktop-overview.png"
+                  src={currentShowcase.desktopSrc}
                   alt={currentShowcase.desktopAlt}
                   className="lp-browser-img"
                 />
@@ -914,7 +926,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <div className="lp-mobile-notch" aria-hidden="true" />
                 <div className="lp-mobile-screen">
                   <img
-                    src="./screenshots/mobile-overview.png"
+                    src={currentShowcase.mobileSrc}
                     alt={currentShowcase.mobileAlt}
                   />
                 </div>

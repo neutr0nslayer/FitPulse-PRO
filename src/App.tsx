@@ -110,8 +110,23 @@ const DashboardContent: React.FC = () => {
   const [isLocalProfileModalOpen, setIsLocalProfileModalOpen] = useState<boolean>(false);
 
   // Collapsible Icon Rail navigation state (collapsed by default on mobile, expanded on desktop)
-  const [activeSection, setActiveSection] = useState<MainSectionId>('overview');
-  const [activeSubTab, setActiveSubTab] = useState<string>(getDefaultSubTab('overview'));
+  const [activeSection, setActiveSection] = useState<MainSectionId>(() => {
+    if (typeof window !== 'undefined') {
+      const s = new URLSearchParams(window.location.search).get('section') as MainSectionId | null;
+      if (s && NAV_STRUCTURE.some((n) => n.id === s)) return s;
+    }
+    return 'overview';
+  });
+  const [activeSubTab, setActiveSubTab] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const s = params.get('section') as MainSectionId | null;
+      const sub = params.get('sub');
+      if (sub) return sub;
+      if (s && NAV_STRUCTURE.some((n) => n.id === s)) return getDefaultSubTab(s);
+    }
+    return getDefaultSubTab('overview');
+  });
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(
     () => typeof window !== 'undefined' && window.innerWidth <= 900
   );
