@@ -942,7 +942,7 @@ export const ForecastAnalyticsReport: React.FC<ForecastAnalyticsReportProps> = (
               <tbody>
                 {analytics.backtest.map((row, idx) => (
                   <tr key={row.model} style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                    <td style={{ padding: '10px 12px', color: idx === 0 ? '#10b981' : '#e5e7eb', fontWeight: idx === 0 ? 700 : 500 }}>
+                    <td style={{ padding: '10px 12px', color: idx === 0 ? 'var(--accent)' : 'var(--text-main)', fontWeight: idx === 0 ? 700 : 500 }}>
                       {row.model} {idx === 0 && <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '6px', background: 'rgba(16,185,129,0.18)', marginLeft: '6px' }}>Best Fit</span>}
                     </td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-main)' }}>{(row.maeKg * mult).toFixed(2)} {unit}</td>
