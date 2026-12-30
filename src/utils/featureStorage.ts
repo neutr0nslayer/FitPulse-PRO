@@ -54,9 +54,9 @@ export function saveExtras(extras: UserExtras): void {
 export function loadTheme(): ThemeMode {
   try {
     const t = localStorage.getItem(THEME_KEY);
-    return t === 'light' ? 'light' : 'dark';
+    return t === 'dark' ? 'dark' : 'light';
   } catch {
-    return 'dark';
+    return 'light';
   }
 }
 
