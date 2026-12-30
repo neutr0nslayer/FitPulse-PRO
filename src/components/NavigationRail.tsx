@@ -95,6 +95,7 @@ export const NAV_STRUCTURE: MainNavConfig[] = [
     icon: <Syringe size={18} />,
     subItems: [
       { id: 'shots', label: 'Injection Log', icon: <Syringe size={14} /> },
+      { id: 'levels', label: 'Body Levels & Stats', icon: <Activity size={14} /> },
       { id: 'symptoms', label: 'Symptoms', icon: <HeartPulse size={14} /> },
       { id: 'forecast', label: 'Dose Forecast', icon: <CalendarClock size={14} /> },
     ],

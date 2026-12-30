@@ -325,40 +325,47 @@ export const Glp1WellnessTab: React.FC<Glp1WellnessTabProps> = ({
         </form>
 
         {extras.shotLogs.length > 0 && (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', color: 'var(--text-muted)', textAlign: 'left' }}>
-                  <th style={{ padding: '8px 10px' }}>Date</th>
-                  <th style={{ padding: '8px 10px' }}>Medication</th>
-                  <th style={{ padding: '8px 10px' }}>Dose</th>
-                  <th style={{ padding: '8px 10px' }}>Injection Site</th>
-                  <th style={{ padding: '8px 10px' }}>Notes</th>
-                  <th style={{ padding: '8px 10px', textAlign: 'right' }}>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...extras.shotLogs].reverse().slice(0, 12).map((s) => (
-                  <tr key={s.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                    <td style={{ padding: '8px 10px', color: 'var(--text-main)', fontWeight: 600 }}>{s.date}</td>
-                    <td style={{ padding: '8px 10px', color: '#a855f7', textTransform: 'capitalize' }}>{s.medication}</td>
-                    <td style={{ padding: '8px 10px', color: '#10b981', fontWeight: 700 }}>{s.doseMg} mg</td>
-                    <td style={{ padding: '8px 10px', color: 'var(--text-main)' }}>{s.site}</td>
-                    <td style={{ padding: '8px 10px', color: 'var(--text-muted)' }}>{s.notes || '—'}</td>
-                    <td style={{ padding: '8px 10px', textAlign: 'right' }}>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteShot(s.id)}
-                        style={{ background: 'transparent', border: 'none', color: '#f43f5e', cursor: 'pointer', padding: '4px' }}
-                        title="Delete shot log"
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </td>
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+                Showing all {extras.shotLogs.length} logged injection{extras.shotLogs.length === 1 ? '' : 's'} (newest first)
+              </span>
+            </div>
+            <div style={{ overflowX: 'auto', maxHeight: '520px', overflowY: 'auto', borderRadius: '12px', border: '1px solid var(--border-subtle)' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
+                <thead style={{ position: 'sticky', top: 0, background: 'var(--bg-card-elevated)', zIndex: 2 }}>
+                  <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)', textAlign: 'left' }}>
+                    <th style={{ padding: '10px 10px' }}>Date</th>
+                    <th style={{ padding: '10px 10px' }}>Medication</th>
+                    <th style={{ padding: '10px 10px' }}>Dose</th>
+                    <th style={{ padding: '10px 10px' }}>Injection Site</th>
+                    <th style={{ padding: '10px 10px' }}>Notes</th>
+                    <th style={{ padding: '10px 10px', textAlign: 'right' }}>Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {[...extras.shotLogs].reverse().map((s) => (
+                    <tr key={s.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                      <td style={{ padding: '9px 10px', color: 'var(--text-main)', fontWeight: 600, whiteSpace: 'nowrap' }}>{s.date}</td>
+                      <td style={{ padding: '9px 10px', color: 'var(--accent-violet)', textTransform: 'capitalize', fontWeight: 600 }}>{s.medication}</td>
+                      <td style={{ padding: '9px 10px', color: 'var(--accent)', fontWeight: 700, whiteSpace: 'nowrap' }}>{s.doseMg} mg</td>
+                      <td style={{ padding: '9px 10px', color: 'var(--text-main)' }}>{s.site}</td>
+                      <td style={{ padding: '9px 10px', color: 'var(--text-muted)' }}>{s.notes || '—'}</td>
+                      <td style={{ padding: '9px 10px', textAlign: 'right' }}>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteShot(s.id)}
+                          style={{ background: 'transparent', border: 'none', color: 'var(--accent-rose)', cursor: 'pointer', padding: '4px' }}
+                          title="Delete shot log"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>

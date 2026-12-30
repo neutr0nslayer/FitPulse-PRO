@@ -67,6 +67,7 @@ import { WeightGoalChart } from './components/WeightGoalChart';
 import { AnalyticsCharts } from './components/AnalyticsCharts';
 import { ForecastAnalyticsReport } from './components/ForecastAnalyticsReport';
 import { Glp1WellnessTab } from './components/Glp1WellnessTab';
+import { Glp1LevelsTab } from './components/Glp1LevelsTab';
 import { ProgressPhotosTab } from './components/ProgressPhotosTab';
 import { DataTable } from './components/DataTable';
 import { AddRecordModal } from './components/AddRecordModal';
@@ -1005,6 +1006,16 @@ const DashboardContent: React.FC = () => {
             </div>
           )}
 
+          {activeSection === 'glp1' && activeSubTab === 'levels' && (
+            <div className="section-stack">
+              <Glp1LevelsTab
+                extras={extras}
+                records={records}
+                unit={unit}
+              />
+            </div>
+          )}
+
           {activeSection === 'glp1' && activeSubTab === 'symptoms' && (
             <div className="section-stack">
               <Glp1WellnessTab
@@ -1019,7 +1030,7 @@ const DashboardContent: React.FC = () => {
             </div>
           )}
 
-          {activeSection === 'glp1' && activeSubTab === 'dose' && (
+          {activeSection === 'glp1' && (activeSubTab === 'forecast' || activeSubTab === 'dose') && (
             <div className="section-stack">
               <ForecastAnalyticsReport
                 records={records}
