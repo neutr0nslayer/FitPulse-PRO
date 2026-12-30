@@ -115,7 +115,9 @@ const DashboardContent: React.FC = () => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(
     () => typeof window !== 'undefined' && window.innerWidth <= 900
   );
-  const [isDemoPreview, setIsDemoPreview] = useState<boolean>(false);
+  const [isDemoPreview, setIsDemoPreview] = useState<boolean>(
+    () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('demo') === '1'
+  );
 
   const [records, setRecords] = useState<WeightRecord[]>([]);
   const [goal, setGoal] = useState<GoalTarget>({ startWeight: 104.5, targetWeight: 76, startDate: '2026-07-01', unit: 'kg' });
