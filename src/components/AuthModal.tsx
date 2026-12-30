@@ -3,6 +3,7 @@ import { X, LogIn, UserPlus, Mail, Lock, User as UserIcon, Ruler, Scale, AlertCi
 import { useAuth } from '../context/AuthContext';
 import { UnitSystem } from '../types/health';
 import { kgToLbs, lbsToKg } from '../utils/storage';
+import { getApiBaseUrl, setApiBaseUrl } from '../utils/api';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -25,6 +26,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
 
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isOnlineMobile = import.meta.env.VITE_ONLINE_MOBILE === 'true';
+  const [serverUrl, setServerUrl] = useState<string>(() => getApiBaseUrl());
 
   if (!isOpen) return null;
 
@@ -63,6 +66,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
     setIsSubmitting(true);
 
     try {
+      if (isOnlineMobile && serverUrl.trim()) {
+        setApiBaseUrl(serverUrl);
+      }
       if (mode === 'login') {
         await login({ email, password });
       } else {
@@ -92,6 +98,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
     setError(null);
     setIsSubmitting(true);
     try {
+      if (isOnlineMobile && serverUrl.trim()) {
+        setApiBaseUrl(serverUrl);
+      }
       await login({ email: 'demo@fitpulse.pro', password: 'password123' });
       onClose();
     } catch (err: any) {
@@ -111,7 +120,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
         {/* Top Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
           <div>
-            <h2 style={{ fontSize: '1.3rem', fontWeight: 700, color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h2 style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
               {mode === 'login' ? <LogIn size={22} color="#10b981" /> : <UserPlus size={22} color="#06b6d4" />}
               {mode === 'login' ? 'Welcome Back' : 'Create Account'}
             </h2>
@@ -158,6 +167,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
           }}>
             <AlertCircle size={16} style={{ flexShrink: 0 }} />
             <span>{error}</span>
+          </div>
+        )}
+
+        {/* Server URL Config for Online Mobile APK */}
+        {isOnlineMobile && (
+          <div className="neu-inset-sm" style={{ padding: '10px 12px', marginBottom: '14px' }}>
+            <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600, marginBottom: '4px' }}>
+              Online Server URL (API Backend)
+            </label>
+            <input
+              type="url"
+              className="form-input"
+              placeholder="http://192.168.1.2:3001 or https://your-server.com"
+              value={serverUrl}
+              onChange={(e) => {
+                setServerUrl(e.target.value);
+                setApiBaseUrl(e.target.value);
+              }}
+              style={{ fontSize: '0.82rem', padding: '7px 10px' }}
+            />
           </div>
         )}
 

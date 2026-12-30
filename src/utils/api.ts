@@ -1,7 +1,27 @@
 import { AuthResponse, LoginPayload, SignupPayload, User, UserSettingsPayload } from '../types/auth';
-import { GoalTarget, WeightRecord } from '../types/health';
+import { GoalTarget, UserExtras, WeightRecord } from '../types/health';
 
 const TOKEN_KEY = 'fitpulse_auth_token_v1';
+const API_BASE_KEY = 'fitpulse_api_base_url_v1';
+
+export function getApiBaseUrl(): string {
+  try {
+    const saved = localStorage.getItem(API_BASE_KEY);
+    if (saved !== null && saved.trim() !== '') return saved.trim().replace(/\/$/, '');
+  } catch {
+    // ignore
+  }
+  return (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+}
+
+export function setApiBaseUrl(url: string): void {
+  const cleaned = url.trim().replace(/\/$/, '');
+  if (cleaned) {
+    localStorage.setItem(API_BASE_KEY, cleaned);
+  } else {
+    localStorage.removeItem(API_BASE_KEY);
+  }
+}
 
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -26,7 +46,8 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const response = await fetch(`/api${endpoint}`, {
+  const baseUrl = getApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api${endpoint}`, {
     ...options,
     headers,
   });
@@ -104,5 +125,15 @@ export const api = {
     apiFetch<GoalTarget>('/goal', {
       method: 'PUT',
       body: JSON.stringify(goal),
+    }),
+
+  // User Extras API (GLP-1, shots, symptoms, measurements, reminders, TDEE)
+  getExtras: (): Promise<UserExtras | null> =>
+    apiFetch<UserExtras | null>('/extras'),
+
+  updateExtras: (extras: UserExtras): Promise<UserExtras> =>
+    apiFetch<UserExtras>('/extras', {
+      method: 'PUT',
+      body: JSON.stringify(extras),
     }),
 };

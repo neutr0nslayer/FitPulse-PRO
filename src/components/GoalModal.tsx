@@ -56,7 +56,7 @@ export const GoalModal: React.FC<GoalModalProps> = ({
         
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Target size={20} color="#06b6d4" /> Set Target Weight Goal
           </h2>
           <button className="btn-secondary" onClick={onClose} style={{ padding: '6px', borderRadius: '50%' }}>

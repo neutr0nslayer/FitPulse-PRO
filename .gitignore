@@ -1,18 +1,46 @@
 # Dependencies
 node_modules/
 .pnpm-store/
+.npm/
 
-# Production build outputs
+# Web & Mobile Build Outputs
 dist/
 dist-ssr/
+dist-mobile/
+dist-mobile-online/
 build/
+*.tsbuildinfo
 *.local
 
-# SQLite Database & Local Data
+# Android / Capacitor Builds & Native Artifacts
+android/
+android-online/
+.gradle/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.keystore
+*.jks
+
+# SQLite Database, Personal Data & Exports
 data/
 *.db
+*.db-journal
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
+*.csv
+fitpulse_report.html
+
+# Environment Files
+.env
+.env.local
+.env.*.local
+.env.mobile-online
 
 # Logs
 logs/
@@ -22,14 +50,7 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Environment files
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
-# Editor directories and files
+# Editor & IDE Files
 .vscode/*
 !.vscode/extensions.json
 .idea/
@@ -39,7 +60,7 @@ pnpm-debug.log*
 *.sln
 *.sw?
 
-# OS generated files
+# OS Generated Files
 .DS_Store
 .DS_Store?
 ._*
@@ -47,6 +68,4 @@ pnpm-debug.log*
 .Trashes
 ehthumbs.db
 Thumbs.db
-*.csv
-
-fitpulse_report.html
+desktop.ini

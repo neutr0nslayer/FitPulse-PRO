@@ -101,7 +101,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ records, unit 
         position: 'top',
         align: 'end',
         labels: {
-          color: '#9ca3af',
+          color: '#6F8C7E',
           font: { family: 'Outfit', size: 12 },
           usePointStyle: true,
           padding: 16
@@ -119,12 +119,12 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ records, unit 
     },
     scales: {
       x: {
-        grid: { color: 'rgba(255, 255, 255, 0.05)' },
-        ticks: { color: '#6b7280', font: { family: 'Plus Jakarta Sans', size: 11 } }
+        grid: { color: 'rgba(111, 140, 126, 0.16)' },
+        ticks: { color: '#6F8C7E', font: { family: 'Plus Jakarta Sans', size: 11 } }
       },
       y: {
-        grid: { color: 'rgba(255, 255, 255, 0.05)' },
-        ticks: { color: '#6b7280', font: { family: 'Plus Jakarta Sans', size: 11 } }
+        grid: { color: 'rgba(111, 140, 126, 0.16)' },
+        ticks: { color: '#6F8C7E', font: { family: 'Plus Jakarta Sans', size: 11 } }
       }
     }
   };
@@ -139,7 +139,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ records, unit 
             {activeTab === 'bmi' ? <HeartPulse size={20} /> : <Layers size={20} />}
           </div>
           <div>
-            <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#fff' }}>Detailed Health Analytics</h2>
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)' }}>Detailed Health Analytics</h2>
             <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>BMI & Body composition breakdown trends</p>
           </div>
         </div>

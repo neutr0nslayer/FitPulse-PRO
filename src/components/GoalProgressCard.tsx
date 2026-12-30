@@ -74,7 +74,7 @@ export const GoalProgressCard: React.FC<GoalProgressCardProps> = ({
             <Target size={20} />
           </div>
           <div>
-            <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#fff' }}>Target Goal Progress</h2>
+            <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>Target Goal Progress</h2>
             <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
               {isWeightLoss ? 'Weight Loss Trajectory' : 'Weight Gain Trajectory'}
             </p>
@@ -90,11 +90,11 @@ export const GoalProgressCard: React.FC<GoalProgressCardProps> = ({
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '16px', marginBottom: '24px' }}>
         
         {/* Start Weight */}
-        <div style={{ background: 'rgba(0,0,0,0.25)', padding: '12px 16px', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div className="neu-inset-sm" style={{ padding: '12px 16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontSize: '0.78rem', marginBottom: '4px' }}>
-            <Flag size={14} color="#8b5cf6" /> Start Weight
+            <Flag size={14} color="var(--accent-violet)" /> Start Weight
           </div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#fff' }}>
+          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)' }}>
             {startWeightConverted.toFixed(1)} <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{unit}</span>
           </div>
           <div style={{ fontSize: '0.72rem', color: 'var(--text-subtle)', marginTop: '2px' }}>
@@ -103,11 +103,11 @@ export const GoalProgressCard: React.FC<GoalProgressCardProps> = ({
         </div>
 
         {/* Current Weight */}
-        <div style={{ background: 'rgba(0,0,0,0.25)', padding: '12px 16px', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div className="neu-inset-sm" style={{ padding: '12px 16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontSize: '0.78rem', marginBottom: '4px' }}>
-            {isWeightLoss ? <TrendingDown size={14} color="#10b981" /> : <TrendingUp size={14} color="#10b981" />} Current Weight
+            {isWeightLoss ? <TrendingDown size={14} color="var(--accent-emerald)" /> : <TrendingUp size={14} color="var(--accent-emerald)" />} Current Weight
           </div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#10b981' }}>
+          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--accent-emerald)' }}>
             {currentWeightConverted.toFixed(1)} <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{unit}</span>
           </div>
           <div style={{ fontSize: '0.72rem', color: 'var(--text-subtle)', marginTop: '2px' }}>
@@ -116,11 +116,11 @@ export const GoalProgressCard: React.FC<GoalProgressCardProps> = ({
         </div>
 
         {/* Target Weight */}
-        <div style={{ background: 'rgba(0,0,0,0.25)', padding: '12px 16px', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div className="neu-inset-sm" style={{ padding: '12px 16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontSize: '0.78rem', marginBottom: '4px' }}>
-            <Target size={14} color="#06b6d4" /> Target Weight
+            <Target size={14} color="var(--accent-cyan)" /> Target Weight
           </div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#06b6d4' }}>
+          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--accent-cyan)' }}>
             {targetWeightConverted.toFixed(1)} <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{unit}</span>
           </div>
           <div style={{ fontSize: '0.72rem', color: 'var(--text-subtle)', marginTop: '2px' }}>
@@ -130,11 +130,11 @@ export const GoalProgressCard: React.FC<GoalProgressCardProps> = ({
 
         {/* Target Date */}
         {goal.targetDate && (
-          <div style={{ background: 'rgba(0,0,0,0.25)', padding: '12px 16px', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.06)' }}>
+          <div className="neu-inset-sm" style={{ padding: '12px 16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontSize: '0.78rem', marginBottom: '4px' }}>
-              <Calendar size={14} color="#f59e0b" /> Target Date
+              <Calendar size={14} color="var(--accent-amber)" /> Target Date
             </div>
-            <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#fff', marginTop: '2px' }}>
+            <div style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)', marginTop: '2px' }}>
               {goal.targetDate}
             </div>
           </div>
@@ -153,21 +153,19 @@ export const GoalProgressCard: React.FC<GoalProgressCardProps> = ({
           </span>
         </div>
 
-        <div style={{
+        <div className="neu-inset-sm" style={{
           height: '14px',
           width: '100%',
-          background: 'rgba(0, 0, 0, 0.4)',
           borderRadius: '10px',
           overflow: 'hidden',
           padding: '2px',
-          border: '1px solid rgba(255,255,255,0.08)'
         }}>
           <div style={{
             height: '100%',
             width: `${Math.min(100, Math.max(0, progressPercentage))}%`,
-            background: 'linear-gradient(90deg, #10b981 0%, #06b6d4 100%)',
+            background: 'linear-gradient(90deg, var(--accent) 0%, var(--accent-cyan) 100%)',
             borderRadius: '8px',
-            boxShadow: '0 0 12px rgba(16, 185, 129, 0.5)',
+            boxShadow: 'none',
             transition: 'width 0.8s cubic-bezier(0.4, 0, 0.2, 1)'
           }} />
         </div>

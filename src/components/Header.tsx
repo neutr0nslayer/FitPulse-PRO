@@ -1,22 +1,31 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   Plus,
   Target,
   Download,
   Upload,
-  User as UserIcon,
   LogOut,
   Settings,
   LogIn,
-  Ruler,
   WifiOff,
   Cloud,
   RefreshCw,
   Smartphone,
+  FileText,
+  Bell,
+  Sun,
+  Moon,
+  Eye,
+  EyeOff,
+  SlidersHorizontal,
+  Scale,
+  User as UserIcon,
+  Lock,
+  ChevronDown,
 } from 'lucide-react';
-import { UnitSystem, WeightRecord } from '../types/health';
-import { parseSamsungCsv } from '../utils/csvParser';
+import { ThemeMode, UnitSystem, WeightRecord } from '../types/health';
+import { LocalProfile } from '../utils/localProfiles';
 import { useAuth } from '../context/AuthContext';
 
 interface HeaderProps {
@@ -26,14 +35,24 @@ interface HeaderProps {
   onOpenGoalModal: () => void;
   onOpenAuthModal: (mode: 'login' | 'signup') => void;
   onOpenSettingsModal: () => void;
+  onOpenImportModal: () => void;
+  onOpenRemindersModal: () => void;
+  onOpenClinicianReport: () => void;
   records: WeightRecord[];
-  onImportRecords: (newRecords: WeightRecord[]) => void;
   isOnline: boolean;
   isSyncing: boolean;
   pendingSyncCount: number;
   onSyncNow: () => void;
   canInstallPwa: boolean;
   onInstallPwa: () => void;
+  theme: ThemeMode;
+  onToggleTheme: () => void;
+  privacyMode: boolean;
+  onTogglePrivacy: () => void;
+  offlineMobileMode?: boolean;
+  activeLocalProfile?: LocalProfile | null;
+  onOpenLocalProfileModal?: () => void;
+  onLockProfile?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -43,36 +62,58 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenGoalModal,
   onOpenAuthModal,
   onOpenSettingsModal,
+  onOpenImportModal,
+  onOpenRemindersModal,
+  onOpenClinicianReport,
   records,
-  onImportRecords,
   isOnline,
   isSyncing,
   pendingSyncCount,
   onSyncNow,
   canInstallPwa,
   onInstallPwa,
+  theme,
+  onToggleTheme,
+  privacyMode,
+  onTogglePrivacy,
+  offlineMobileMode = false,
+  activeLocalProfile = null,
+  onOpenLocalProfileModal,
+  onLockProfile,
 }) => {
   const { user, logout } = useAuth();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
 
   const handleExportCsv = () => {
+    setMenuOpen(false);
     if (records.length === 0) {
       alert('No weight records available to export.');
       return;
     }
 
     const headers = ['start_time', 'weight', 'height', 'body_fat', 'muscle_mass', 'total_body_water', 'comment'];
-    const rows = records.map(r => [
+    const rows = records.map((r) => [
       r.startTime,
       r.weight,
       r.height || '',
       r.bodyFat || '',
       r.muscleMass || '',
       r.totalBodyWater || '',
-      `"${(r.comment || '').replace(/"/g, '""')}"`
+      `"${(r.comment || '').replace(/"/g, '""')}"`,
     ]);
 
-    const csvContent = [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+    const csvContent = [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -83,250 +124,271 @@ export const Header: React.FC<HeaderProps> = ({
     document.body.removeChild(link);
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = event.target?.result as string;
-      if (content) {
-        const parsed = parseSamsungCsv(content);
-        if (parsed.length > 0) {
-          onImportRecords(parsed);
-          alert(`Successfully imported ${parsed.length} health records to your centralized account!`);
-        } else {
-          alert('Could not parse CSV file. Please ensure it is a valid weight CSV export.');
-        }
-      }
-    };
-    reader.readAsText(file);
-    if (e.target) e.target.value = '';
-  };
-
   return (
-    <header className="glass-card header-container" style={{ padding: '16px 24px', marginBottom: '24px', borderRadius: '20px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
-
-        {/* Brand / Logo */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{
-            width: '44px',
-            height: '44px',
-            borderRadius: '14px',
-            background: 'linear-gradient(135deg, #10b981 0%, #06b6d4 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 4px 16px rgba(16, 185, 129, 0.35)',
-            flexShrink: 0
-          }}>
-            <Activity size={24} color="#ffffff" />
+    <header className="app-header-sticky">
+      <div className="app-header-bar">
+        {/* Left: Brand + Status */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>
+          <div
+            style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '11px',
+              background: 'var(--accent)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--btn-primary-text)',
+              flexShrink: 0,
+            }}
+          >
+            <Activity size={19} />
           </div>
-          <div>
-            <h1 style={{ fontSize: '1.35rem', fontWeight: 700, color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              FitPulse <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '2px 8px', borderRadius: '6px', background: 'rgba(16, 185, 129, 0.2)', color: '#10b981' }}>PRO</span>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '9px', flexWrap: 'wrap' }}>
+            <h1 style={{ fontSize: '1.12rem', fontWeight: 800, color: 'var(--text-main)', lineHeight: 1 }}>
+              FitPulse
             </h1>
-            <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Centralized Health & Weight Analytics</p>
+            {offlineMobileMode ? (
+              <span
+                className="neu-inset-sm"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  padding: '3px 8px',
+                  fontSize: '0.68rem',
+                  fontWeight: 700,
+                  color: 'var(--accent)',
+                }}
+              >
+                Offline
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isOnline && pendingSyncCount > 0 && !isSyncing) onSyncNow();
+                }}
+                className="neu-inset-sm"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '3px 8px',
+                  fontSize: '0.68rem',
+                  fontWeight: 700,
+                  cursor: isOnline && pendingSyncCount > 0 && !isSyncing ? 'pointer' : 'default',
+                  color: !isOnline
+                    ? 'var(--accent-amber)'
+                    : pendingSyncCount > 0 || isSyncing
+                    ? 'var(--accent-cyan)'
+                    : 'var(--accent)',
+                }}
+                title={
+                  !isOnline
+                    ? 'Offline — changes will sync when reconnected'
+                    : pendingSyncCount > 0
+                    ? 'Click to sync pending changes'
+                    : 'Connected'
+                }
+              >
+                {!isOnline ? (
+                  <>
+                    <WifiOff size={12} /> Offline{pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ''}
+                  </>
+                ) : isSyncing ? (
+                  <>
+                    <RefreshCw size={12} /> Syncing
+                  </>
+                ) : pendingSyncCount > 0 ? (
+                  <>
+                    <RefreshCw size={12} /> Sync {pendingSyncCount}
+                  </>
+                ) : (
+                  <>
+                    <Cloud size={12} /> {user ? 'Synced' : 'Preview'}
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
 
-        {/* User Profile Bar / Auth Controls */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }} className="header-actions">
-
-          {/* PWA Online / Offline & Sync Status Pill */}
-          <button
-            type="button"
-            onClick={() => { if (isOnline && pendingSyncCount > 0 && !isSyncing) onSyncNow(); }}
-            title={
-              !isOnline
-                ? 'Offline mode — changes are saved locally and will sync automatically when back online'
-                : isSyncing
-                ? 'Syncing offline changes to server...'
-                : pendingSyncCount > 0
-                ? 'Click to sync pending changes now'
-                : 'Connected and synced'
-            }
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 11px',
-              borderRadius: '10px',
-              fontSize: '0.76rem',
-              fontWeight: 600,
-              cursor: isOnline && pendingSyncCount > 0 && !isSyncing ? 'pointer' : 'default',
-              border: !isOnline
-                ? '1px solid rgba(245, 158, 11, 0.4)'
-                : pendingSyncCount > 0 || isSyncing
-                ? '1px solid rgba(6, 182, 212, 0.4)'
-                : '1px solid rgba(16, 185, 129, 0.3)',
-              background: !isOnline
-                ? 'rgba(245, 158, 11, 0.14)'
-                : pendingSyncCount > 0 || isSyncing
-                ? 'rgba(6, 182, 212, 0.14)'
-                : 'rgba(16, 185, 129, 0.1)',
-              color: !isOnline
-                ? '#fbbf24'
-                : pendingSyncCount > 0 || isSyncing
-                ? '#22d3ee'
-                : '#10b981',
-            }}
-          >
-            {!isOnline ? (
-              <>
-                <WifiOff size={14} />
-                <span>Offline{pendingSyncCount > 0 ? ` • ${pendingSyncCount} queued` : ''}</span>
-              </>
-            ) : isSyncing ? (
-              <>
-                <RefreshCw size={14} />
-                <span>Syncing...</span>
-              </>
-            ) : pendingSyncCount > 0 ? (
-              <>
-                <RefreshCw size={14} />
-                <span>Sync {pendingSyncCount}</span>
-              </>
-            ) : (
-              <>
-                <Cloud size={14} />
-                <span>{user ? 'Synced' : 'Online'}</span>
-              </>
-            )}
+        {/* Right: Primary Action, Grouped Tools Dropdown, Profile/Auth */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button className="btn-primary" onClick={onOpenAddModal}>
+            <Plus size={16} /> <span>Add Log</span>
           </button>
 
-          {/* Install PWA Button (when installable) */}
-          {canInstallPwa && (
+          {/* Grouped Tools Dropdown */}
+          <div ref={menuRef} style={{ position: 'relative' }}>
             <button
               type="button"
               className="btn-secondary"
-              onClick={onInstallPwa}
-              title="Install FitPulse Pro as an offline app"
-              style={{ borderColor: 'rgba(16, 185, 129, 0.4)', color: '#10b981' }}
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-expanded={menuOpen}
+              title="Tools & Preferences"
             >
-              <Smartphone size={15} /> <span className="btn-label">Install</span>
+              <SlidersHorizontal size={15} />
+              <span className="btn-label">Tools</span>
+              <ChevronDown size={14} style={{ opacity: 0.7 }} />
             </button>
-          )}
 
-          {/* Unit Toggle */}
-          <div className="pill-selector" style={{ background: 'rgba(0, 0, 0, 0.5)' }}>
-            <button
-              className={`pill-btn ${unit === 'lbs' ? 'active' : ''}`}
-              onClick={() => onToggleUnit('lbs')}
-              title="Imperial (lbs, in)"
-            >
-              lbs
-            </button>
-            <button
-              className={`pill-btn ${unit === 'kg' ? 'active' : ''}`}
-              onClick={() => onToggleUnit('kg')}
-              title="Metric (kg, cm)"
-            >
-              kg
-            </button>
+            {menuOpen && (
+              <div className="neu-dropdown">
+                <div className="neu-dropdown-section">Tracking &amp; Goals</div>
+                <button
+                  type="button"
+                  className="neu-dropdown-item"
+                  onClick={() => onToggleUnit(unit === 'kg' ? 'lbs' : 'kg')}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Scale size={15} color="var(--accent)" /> Unit System
+                  </span>
+                  <strong style={{ color: 'var(--accent)', fontSize: '0.76rem' }}>
+                    {unit === 'kg' ? 'Metric (kg)' : 'Imperial (lbs)'}
+                  </strong>
+                </button>
+
+                <button
+                  type="button"
+                  className="neu-dropdown-item"
+                  onClick={() => { setMenuOpen(false); onOpenGoalModal(); }}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Target size={15} color="var(--accent-cyan)" /> Edit Weight Goal
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="neu-dropdown-item"
+                  onClick={() => { setMenuOpen(false); onOpenRemindersModal(); }}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Bell size={15} color="var(--accent-amber)" /> Shot &amp; Weigh Reminders
+                  </span>
+                </button>
+
+                <div className="neu-dropdown-divider" />
+                <div className="neu-dropdown-section">Data &amp; Reports</div>
+
+                <button
+                  type="button"
+                  className="neu-dropdown-item"
+                  onClick={() => { setMenuOpen(false); onOpenClinicianReport(); }}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <FileText size={15} color="var(--accent)" /> Clinician PDF Report
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="neu-dropdown-item"
+                  onClick={() => { setMenuOpen(false); onOpenImportModal(); }}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Upload size={15} color="var(--text-muted)" /> Smart CSV Import
+                  </span>
+                </button>
+
+                <button type="button" className="neu-dropdown-item" onClick={handleExportCsv}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Download size={15} color="var(--text-muted)" /> Export CSV
+                  </span>
+                </button>
+
+                <div className="neu-dropdown-divider" />
+                <div className="neu-dropdown-section">Appearance &amp; App</div>
+
+                <button type="button" className="neu-dropdown-item" onClick={onToggleTheme}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {theme === 'light' ? <Moon size={15} color="var(--accent-violet)" /> : <Sun size={15} color="var(--accent-amber)" />}
+                    Theme
+                  </span>
+                  <strong style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                    {theme === 'light' ? 'Soft Light' : 'Dark Emerald'}
+                  </strong>
+                </button>
+
+                <button type="button" className="neu-dropdown-item" onClick={onTogglePrivacy}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {privacyMode ? <EyeOff size={15} color="var(--accent)" /> : <Eye size={15} color="var(--text-muted)" />}
+                    Privacy Blur
+                  </span>
+                  <strong style={{ fontSize: '0.76rem', color: privacyMode ? 'var(--accent)' : 'var(--text-muted)' }}>
+                    {privacyMode ? 'On' : 'Off'}
+                  </strong>
+                </button>
+
+                {canInstallPwa && (
+                  <button
+                    type="button"
+                    className="neu-dropdown-item"
+                    onClick={() => { setMenuOpen(false); onInstallPwa(); }}
+                    style={{ color: 'var(--accent)', fontWeight: 700 }}
+                  >
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <Smartphone size={15} /> Install Offline App
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Set Goal button */}
-          <button className="btn-secondary" onClick={onOpenGoalModal} title="Set Target Goal">
-            <Target size={16} color="#06b6d4" /> <span className="btn-label">Goal</span>
-          </button>
-
-          {/* Export CSV button */}
-          <button className="btn-secondary" onClick={handleExportCsv} title="Export CSV Data">
-            <Download size={16} /> <span className="btn-label">Export</span>
-          </button>
-
-          {/* Import CSV button */}
-          <button className="btn-secondary" onClick={() => fileInputRef.current?.click()} title="Import CSV File">
-            <Upload size={16} /> <span className="btn-label">Import</span>
-          </button>
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileUpload}
-            accept=".csv"
-            style={{ display: 'none' }}
-          />
-
-          {/* Add Entry Primary Button */}
-          <button className="btn-primary" onClick={onOpenAddModal}>
-            <Plus size={18} /> <span>Add Log</span>
-          </button>
-
-          {/* User Profile Pill / Auth Button */}
-          {user ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: '6px' }}>
-              <div
-                onClick={onOpenSettingsModal}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '6px 12px',
-                  borderRadius: '12px',
-                  background: 'rgba(255, 255, 255, 0.08)',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease'
-                }}
-                title="Click to edit user preferences & default height"
-              >
-                <div style={{
-                  width: '26px',
-                  height: '26px',
-                  borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #06b6d4 0%, #8b5cf6 100%)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#fff',
-                  fontSize: '0.75rem',
-                  fontWeight: 700
-                }}>
-                  {user.name.charAt(0).toUpperCase()}
-                </div>
-                <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#fff', lineHeight: 1.1 }}>
-                    {user.name.split(' ')[0]}
-                  </div>
-                  <div style={{ fontSize: '0.68rem', color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '3px' }}>
-                    <Ruler size={10} /> {user.defaultHeightCm} cm
-                  </div>
-                </div>
-              </div>
-
+          {/* Account / Offline Local Profile */}
+          {offlineMobileMode ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <button
+                type="button"
+                className="btn-secondary"
+                onClick={onOpenLocalProfileModal}
+                title="Switch Profile or Edit 4-Digit PIN"
+              >
+                <UserIcon size={15} color="var(--accent)" />
+                <span className="btn-label">{activeLocalProfile?.name.split(' ')[0] || 'Profile'}</span>
+              </button>
+              {activeLocalProfile?.pin && onLockProfile && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={onLockProfile}
+                  style={{ padding: '8px 10px', color: 'var(--accent-amber)' }}
+                  title="Lock Profile with PIN"
+                >
+                  <Lock size={15} />
+                </button>
+              )}
+            </div>
+          ) : user ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <button
+                type="button"
                 className="btn-secondary"
                 onClick={onOpenSettingsModal}
-                style={{ padding: '8px', borderRadius: '10px' }}
-                title="User Settings"
+                title="Profile & Settings"
               >
-                <Settings size={16} color="#9ca3af" />
+                <Settings size={15} />
+                <span className="btn-label">{user.name.split(' ')[0]}</span>
               </button>
-
               <button
+                type="button"
                 className="btn-secondary"
                 onClick={logout}
-                style={{ padding: '8px', borderRadius: '10px', color: '#f43f5e' }}
+                style={{ padding: '8px 10px', color: 'var(--accent-rose)' }}
                 title="Log Out"
               >
-                <LogOut size={16} />
+                <LogOut size={15} />
               </button>
             </div>
           ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '6px' }}>
-              <button className="btn-secondary" onClick={() => onOpenAuthModal('login')}>
-                <LogIn size={15} /> Log In
-              </button>
-              <button className="btn-primary" onClick={() => onOpenAuthModal('signup')}>
-                <UserIcon size={15} /> Sign Up
-              </button>
-            </div>
+            <button type="button" className="btn-secondary" onClick={() => onOpenAuthModal('login')}>
+              <LogIn size={15} /> <span className="btn-label">Log In</span>
+            </button>
           )}
-
         </div>
-
       </div>
     </header>
   );

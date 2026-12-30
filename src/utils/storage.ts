@@ -1,9 +1,21 @@
 import { GoalTarget, UnitSystem, WeightRecord } from '../types/health';
 import { parseSamsungCsv } from './csvParser';
 
-const STORAGE_KEY_RECORDS = 'health_tracker_records_v3';
-const STORAGE_KEY_GOAL = 'health_tracker_goal_v3';
-const STORAGE_KEY_UNIT = 'health_tracker_unit_v3';
+const STORAGE_KEY_RECORDS = 'health_tracker_records_v4';
+const STORAGE_KEY_GOAL = 'health_tracker_goal_v4';
+const STORAGE_KEY_UNIT = 'health_tracker_unit_v4';
+
+// Purge legacy v3 guest keys so old personal data never reappears without login
+export function purgeLegacyGuestStorage(): void {
+  try {
+    localStorage.removeItem('health_tracker_records_v3');
+    localStorage.removeItem('health_tracker_goal_v3');
+    localStorage.removeItem('health_tracker_unit_v3');
+    localStorage.removeItem('fitpulse_user_extras_v1');
+  } catch {
+    // ignore
+  }
+}
 
 export const DEFAULT_RAW_CSV = ``;
 

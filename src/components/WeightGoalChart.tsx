@@ -153,8 +153,8 @@ export const WeightGoalChart: React.FC<WeightGoalChartProps> = ({ records, goal,
 
   const scalesConfig: any = {
     x: {
-      grid: { color: 'rgba(255, 255, 255, 0.05)' },
-      ticks: { color: '#6b7280', font: { family: 'Plus Jakarta Sans', size: 11 }, maxTicksLimit: 10 }
+      grid: { color: 'rgba(111, 140, 126, 0.16)' },
+      ticks: { color: '#6F8C7E', font: { family: 'Plus Jakarta Sans', size: 11 }, maxTicksLimit: 10 }
     }
   };
 
@@ -169,8 +169,8 @@ export const WeightGoalChart: React.FC<WeightGoalChartProps> = ({ records, goal,
         color: '#10b981',
         font: { family: 'Outfit', size: 12, weight: 'bold' }
       },
-      grid: { color: 'rgba(255, 255, 255, 0.05)' },
-      ticks: { color: '#6b7280', font: { family: 'Plus Jakarta Sans', size: 11 } }
+      grid: { color: 'rgba(111, 140, 126, 0.16)' },
+      ticks: { color: '#6F8C7E', font: { family: 'Plus Jakarta Sans', size: 11 } }
     };
     scalesConfig.yBmi = {
       type: 'linear',
@@ -196,8 +196,8 @@ export const WeightGoalChart: React.FC<WeightGoalChartProps> = ({ records, goal,
         color: displayMode === 'weight' ? '#10b981' : '#8b5cf6',
         font: { family: 'Outfit', size: 12, weight: 'bold' }
       },
-      grid: { color: 'rgba(255, 255, 255, 0.05)' },
-      ticks: { color: '#6b7280', font: { family: 'Plus Jakarta Sans', size: 11 } }
+      grid: { color: 'rgba(111, 140, 126, 0.16)' },
+      ticks: { color: '#6F8C7E', font: { family: 'Plus Jakarta Sans', size: 11 } }
     };
   }
 
@@ -209,7 +209,7 @@ export const WeightGoalChart: React.FC<WeightGoalChartProps> = ({ records, goal,
         position: 'top',
         align: 'end',
         labels: {
-          color: '#9ca3af',
+          color: '#6F8C7E',
           font: { family: 'Outfit', size: 12 },
           usePointStyle: true,
           padding: 16
@@ -255,7 +255,7 @@ export const WeightGoalChart: React.FC<WeightGoalChartProps> = ({ records, goal,
             <LineChart size={20} />
           </div>
           <div>
-            <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#fff' }}>
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)' }}>
               {displayMode === 'weight' ? `Weight Trajectory (${unit})` : displayMode === 'bmi' ? 'BMI History' : 'Superimposed Weight & BMI Graph'}
             </h2>
             <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>

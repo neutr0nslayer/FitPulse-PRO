@@ -52,7 +52,7 @@ export const MetricStatCards: React.FC<MetricStatCardsProps> = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
           <div>
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>CURRENT WEIGHT</span>
-            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#ffffff', marginTop: '2px' }}>
+            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '2px' }}>
               {currentWeight.toFixed(1)} <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>{unit}</span>
             </div>
           </div>
@@ -72,7 +72,7 @@ export const MetricStatCards: React.FC<MetricStatCardsProps> = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
           <div>
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>BMI (BODY MASS INDEX)</span>
-            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#ffffff', marginTop: '2px' }}>
+            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '2px' }}>
               {bmi ? bmi.toFixed(1) : 'N/A'}
             </div>
           </div>
@@ -92,7 +92,7 @@ export const MetricStatCards: React.FC<MetricStatCardsProps> = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
           <div>
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>BODY FAT PERCENTAGE</span>
-            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#ffffff', marginTop: '2px' }}>
+            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '2px' }}>
               {latestRecord.bodyFat ? `${latestRecord.bodyFat.toFixed(1)}%` : 'N/A'}
             </div>
           </div>
@@ -112,7 +112,7 @@ export const MetricStatCards: React.FC<MetricStatCardsProps> = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
           <div>
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>MUSCLE MASS</span>
-            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#ffffff', marginTop: '2px' }}>
+            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '2px' }}>
               {muscleConverted ? `${muscleConverted.toFixed(1)} ${unit}` : 'N/A'}
             </div>
           </div>
@@ -132,7 +132,7 @@ export const MetricStatCards: React.FC<MetricStatCardsProps> = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
           <div>
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>TOTAL BODY WATER</span>
-            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#ffffff', marginTop: '2px' }}>
+            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '2px' }}>
               {latestRecord.totalBodyWater ? `${latestRecord.totalBodyWater.toFixed(1)}%` : 'N/A'}
             </div>
           </div>

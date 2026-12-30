@@ -8,9 +8,13 @@
     "server": "node server.js",
     "dev:all": "concurrently \"npm run server\" \"npm run dev\"",
     "build": "tsc && vite build",
+    "build:mobile": "tsc && vite build --mode mobile",
+    "build:mobile-online": "tsc && vite build --mode mobile-online",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "bcryptjs": "^3.0.3",
     "chart.js": "^4.4.8",
     "cors": "^2.8.6",
@@ -23,6 +27,7 @@
     "sqlite3": "^6.0.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@types/bcryptjs": "^2.4.6",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",

@@ -73,6 +73,15 @@ db.serialize(() => {
     )
   `);
 
+  db.run(`
+    CREATE TABLE IF NOT EXISTS user_extras (
+      user_id TEXT PRIMARY KEY,
+      data_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+
   // Seed Demo User if empty
   db.get("SELECT COUNT(*) as count FROM users", async (err, row) => {
     if (!err && row.count === 0) {
@@ -411,6 +420,40 @@ app.put('/api/goal', authenticateToken, (req, res) => {
     function (err) {
       if (err) return res.status(500).json({ error: 'Failed to save weight goal' });
       res.json(g);
+    }
+  );
+});
+
+// User Extras (GLP-1 Profile, Shots, Symptoms, Measurements, Reminders, TDEE)
+app.get('/api/extras', authenticateToken, (req, res) => {
+  db.get("SELECT data_json FROM user_extras WHERE user_id = ?", [req.user.userId], (err, row) => {
+    if (err) return res.status(500).json({ error: 'Failed to fetch user extras' });
+    if (!row) return res.json(null);
+    try {
+      res.json(JSON.parse(row.data_json));
+    } catch {
+      res.json(null);
+    }
+  });
+});
+
+app.put('/api/extras', authenticateToken, (req, res) => {
+  const payload = req.body;
+  if (!payload || typeof payload !== 'object') {
+    return res.status(400).json({ error: 'Invalid extras payload' });
+  }
+  const updatedAt = new Date().toISOString();
+  const dataJson = JSON.stringify(payload);
+  db.run(
+    `INSERT INTO user_extras (user_id, data_json, updated_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT(user_id) DO UPDATE SET
+       data_json = excluded.data_json,
+       updated_at = excluded.updated_at`,
+    [req.user.userId, dataJson, updatedAt],
+    function (err) {
+      if (err) return res.status(500).json({ error: 'Failed to save user extras' });
+      res.json(payload);
     }
   );
 });

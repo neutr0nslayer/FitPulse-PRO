@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitpulse-pwa-v1';
+const CACHE_NAME = 'fitpulse-pwa-v2';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -34,8 +34,17 @@ self.addEventListener('fetch', (event) => {
   // Never intercept non-GET requests (mutations are queued by client offlineSync)
   if (request.method !== 'GET') return;
 
-  // Skip Vite HMR / dev websocket endpoints
-  if (url.pathname.startsWith('/@') || url.pathname.includes('__vite')) return;
+  // Skip Vite dev / HMR / source module endpoints so dev reloads never serve stale code
+  if (
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/node_modules/') ||
+    url.pathname.includes('__vite') ||
+    url.pathname.endsWith('.ts') ||
+    url.pathname.endsWith('.tsx')
+  ) {
+    return;
+  }
 
   // API GET requests: network-first, fallback to cache
   if (url.pathname.startsWith('/api/')) {

@@ -1,84 +1,125 @@
 import { WeightRecord } from '../types/health';
 
-export function parseSamsungCsv(csvText: string): WeightRecord[] {
-  const lines = csvText.split(/\r?\n/).map(line => line.trim()).filter(line => line.length > 0);
-  
-  if (lines.length < 2) return [];
+export interface SmartCsvResult {
+  source: 'Samsung Health' | 'Apple Health' | 'Google Fit' | 'Withings' | 'Renpho' | 'Generic CSV';
+  records: WeightRecord[];
+  detectedWeightUnit: 'kg' | 'lbs';
+}
+
+export function parseSmartCsv(csvText: string, defaultHeightCm = 178): SmartCsvResult {
+  const lines = csvText
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+
+  if (lines.length < 2) {
+    return { source: 'Generic CSV', records: [], detectedWeightUnit: 'kg' };
+  }
 
   let headerIndex = -1;
-  for (let i = 0; i < Math.min(5, lines.length); i++) {
-    if (lines[i].includes('start_time') && lines[i].includes('weight')) {
+  for (let i = 0; i < Math.min(8, lines.length); i++) {
+    const low = lines[i].toLowerCase();
+    if (
+      (low.includes('weight') || low.includes('mass') || low.includes('value')) &&
+      (low.includes('date') || low.includes('time'))
+    ) {
       headerIndex = i;
       break;
     }
   }
 
-  if (headerIndex === -1) return [];
+  if (headerIndex === -1) {
+    return { source: 'Generic CSV', records: [], detectedWeightUnit: 'kg' };
+  }
 
-  const headers = parseCsvRow(lines[headerIndex]).map(h => h.trim().toLowerCase());
-  
-  const getIndex = (name: string) => headers.indexOf(name.toLowerCase());
-  
-  const idxStartTime = getIndex('start_time');
-  const idxWeight = getIndex('weight');
-  const idxHeight = getIndex('height');
-  const idxBodyFat = getIndex('body_fat');
-  const idxBodyFatMass = getIndex('body_fat_mass');
-  const idxMuscleMass = getIndex('muscle_mass');
-  const idxSkeletalMuscleMass = getIndex('skeletal_muscle_mass');
-  const idxFatFreeMass = getIndex('fat_free_mass');
-  const idxBmr = getIndex('basal_metabolic_rate');
-  const idxWater = getIndex('total_body_water');
-  const idxComment = getIndex('comment');
-  const idxUuid = getIndex('datauuid');
+  const rawHeaders = parseCsvRow(lines[headerIndex]).map((h) => h.trim().toLowerCase());
+
+  // Detect source
+  let source: SmartCsvResult['source'] = 'Generic CSV';
+  const joined = rawHeaders.join(' ');
+  if (joined.includes('start_time') && (joined.includes('datauuid') || joined.includes('basal_metabolic_rate'))) {
+    source = 'Samsung Health';
+  } else if (joined.includes('time of measurement') || joined.includes('metabolic age')) {
+    source = 'Renpho';
+  } else if (joined.includes('fat mass') && joined.includes('bone mass')) {
+    source = 'Withings';
+  } else if (joined.includes('startdate') || joined.includes('hkquantitytypeidentifier')) {
+    source = 'Apple Health';
+  } else if (joined.includes('average weight') || joined.includes('max weight')) {
+    source = 'Google Fit';
+  }
+
+  const findCol = (patterns: string[]) =>
+    rawHeaders.findIndex((h) => patterns.some((p) => h === p || h.includes(p)));
+
+  const idxDate = findCol(['start_time', 'time of measurement', 'startdate', 'date', 'timestamp', 'time']);
+  const idxWeight = findCol(['weight (lb)', 'weight(lb)', 'weight (kg)', 'weight(kg)', 'average weight', 'weight', 'body mass']);
+  const idxHeight = findCol(['height']);
+  const idxBodyFat = findCol(['body_fat', 'body fat', 'fat (%)', 'fat ratio']);
+  const idxMuscle = findCol(['muscle_mass', 'muscle mass']);
+  const idxWater = findCol(['total_body_water', 'body water', 'water']);
+  const idxBmr = findCol(['basal_metabolic_rate', 'bmr']);
+  const idxComment = findCol(['comment', 'notes', 'note']);
+  const idxUuid = findCol(['datauuid', 'id']);
+
+  if (idxDate === -1 || idxWeight === -1) {
+    return { source, records: [], detectedWeightUnit: 'kg' };
+  }
+
+  const weightHeader = rawHeaders[idxWeight] || '';
+  const detectedWeightUnit: 'kg' | 'lbs' =
+    weightHeader.includes('lb') || weightHeader.includes('pound') ? 'lbs' : 'kg';
 
   const records: WeightRecord[] = [];
-
   for (let i = headerIndex + 1; i < lines.length; i++) {
     const row = parseCsvRow(lines[i]);
-    if (row.length <= idxWeight) continue;
+    if (row.length <= Math.max(idxDate, idxWeight)) continue;
 
-    const timeStr = row[idxStartTime]?.trim();
-    const weightValKg = parseFloat(row[idxWeight]);
+    const timeStr = row[idxDate]?.trim();
+    const rawW = parseFloat((row[idxWeight] || '').replace(/[^\d.-]/g, ''));
+    if (!timeStr || isNaN(rawW) || rawW <= 0) continue;
 
-    if (!timeStr || isNaN(weightValKg) || weightValKg <= 0) continue;
-
-    const heightValCm = idxHeight !== -1 && row[idxHeight] ? parseFloat(row[idxHeight]) : undefined;
-    const bodyFatVal = idxBodyFat !== -1 && row[idxBodyFat] ? parseFloat(row[idxBodyFat]) : undefined;
-    const bodyFatMassVal = idxBodyFatMass !== -1 && row[idxBodyFatMass] ? parseFloat(row[idxBodyFatMass]) : undefined;
-    const muscleMassVal = idxMuscleMass !== -1 && row[idxMuscleMass] ? parseFloat(row[idxMuscleMass]) : undefined;
-    const skeletalMuscleVal = idxSkeletalMuscleMass !== -1 && row[idxSkeletalMuscleMass] ? parseFloat(row[idxSkeletalMuscleMass]) : undefined;
-    const fatFreeVal = idxFatFreeMass !== -1 && row[idxFatFreeMass] ? parseFloat(row[idxFatFreeMass]) : undefined;
-    const bmrVal = idxBmr !== -1 && row[idxBmr] ? parseFloat(row[idxBmr]) : undefined;
-    const waterVal = idxWater !== -1 && row[idxWater] ? parseFloat(row[idxWater]) : undefined;
+    const weightValKg = detectedWeightUnit === 'lbs' ? rawW / 2.20462 : rawW;
+    const heightValCm = idxHeight !== -1 && row[idxHeight] ? parseFloat(row[idxHeight]) : defaultHeightCm;
+    const bodyFatVal = idxBodyFat !== -1 && row[idxBodyFat] ? parseFloat(row[idxBodyFat].replace(/[^\d.-]/g, '')) : undefined;
+    const muscleValRaw = idxMuscle !== -1 && row[idxMuscle] ? parseFloat(row[idxMuscle].replace(/[^\d.-]/g, '')) : undefined;
+    const muscleMassVal =
+      muscleValRaw && !isNaN(muscleValRaw)
+        ? detectedWeightUnit === 'lbs'
+          ? muscleValRaw / 2.20462
+          : muscleValRaw
+        : undefined;
+    const waterVal = idxWater !== -1 && row[idxWater] ? parseFloat(row[idxWater].replace(/[^\d.-]/g, '')) : undefined;
+    const bmrVal = idxBmr !== -1 && row[idxBmr] ? parseFloat(row[idxBmr].replace(/[^\d.-]/g, '')) : undefined;
     const commentVal = idxComment !== -1 ? row[idxComment]?.trim() : undefined;
-    const uuidVal = idxUuid !== -1 && row[idxUuid] ? row[idxUuid].trim() : `rec-${i}-${Date.now()}`;
+    const uuidVal = idxUuid !== -1 && row[idxUuid] ? row[idxUuid].trim() : `imp-${i}-${Date.now()}`;
 
-    // Standard BMI formula: weight (kg) / [height (m)]^2
-    let bmi: number | undefined = undefined;
-    if (heightValCm && heightValCm > 0) {
-      const heightMeters = heightValCm / 100;
-      bmi = parseFloat((weightValKg / (heightMeters * heightMeters)).toFixed(1));
+    let bmi: number | undefined;
+    if (heightValCm && heightValCm > 50) {
+      const hm = heightValCm / 100;
+      bmi = parseFloat((weightValKg / (hm * hm)).toFixed(1));
     }
 
     records.push({
       id: uuidVal,
       startTime: formatDateTime(timeStr),
-      weight: parseFloat(weightValKg.toFixed(1)), // base stored in kg
-      height: heightValCm,
-      bodyFat: bodyFatVal ? parseFloat(bodyFatVal.toFixed(1)) : undefined,
-      bodyFatMass: bodyFatMassVal ? parseFloat(bodyFatMassVal.toFixed(1)) : undefined,
+      weight: parseFloat(weightValKg.toFixed(1)),
+      height: heightValCm && !isNaN(heightValCm) ? heightValCm : undefined,
+      bodyFat: bodyFatVal && !isNaN(bodyFatVal) ? parseFloat(bodyFatVal.toFixed(1)) : undefined,
       muscleMass: muscleMassVal ? parseFloat(muscleMassVal.toFixed(1)) : undefined,
-      skeletalMuscleMass: skeletalMuscleVal ? parseFloat(skeletalMuscleVal.toFixed(1)) : undefined,
-      fatFreeMass: fatFreeVal ? parseFloat(fatFreeVal.toFixed(1)) : undefined,
-      basalMetabolicRate: bmrVal ? Math.round(bmrVal) : undefined,
-      totalBodyWater: waterVal ? parseFloat(waterVal.toFixed(1)) : undefined,
-      comment: commentVal,
-      bmi
+      totalBodyWater: waterVal && !isNaN(waterVal) ? parseFloat(waterVal.toFixed(1)) : undefined,
+      basalMetabolicRate: bmrVal && !isNaN(bmrVal) ? Math.round(bmrVal) : undefined,
+      comment: commentVal || undefined,
+      bmi,
     });
   }
 
-  return records.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+  records.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+  return { source, records, detectedWeightUnit };
+}
+
+export function parseSamsungCsv(csvText: string): WeightRecord[] {
+  return parseSmartCsv(csvText).records;
 }
 
 function parseCsvRow(rowStr: string): string[] {

@@ -1,6 +1,33 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { WeightRecord, GoalTarget, UnitSystem } from './types/health';
-import { loadRecords, saveRecords, loadGoalTarget, saveGoalTarget, loadUnit, saveUnit } from './utils/storage';
+import {
+  WeightRecord,
+  GoalTarget,
+  UnitSystem,
+  UserExtras,
+  ThemeMode,
+  MedicationProfile,
+  ReminderSettings,
+} from './types/health';
+import {
+  loadRecords,
+  saveRecords,
+  loadGoalTarget,
+  saveGoalTarget,
+  loadUnit,
+  saveUnit,
+  purgeLegacyGuestStorage,
+} from './utils/storage';
+import {
+  getDefaultExtras,
+  loadExtras,
+  loadPrivacyMode,
+  loadTheme,
+  saveExtras,
+  savePrivacyMode,
+  saveTheme,
+} from './utils/featureStorage';
+import { generateGuestRandomBundle } from './utils/guestData';
+import { openClinicianReport } from './utils/clinicianReport';
 import { api } from './utils/api';
 import {
   enqueueSyncOp,
@@ -9,19 +36,48 @@ import {
   isLikelyNetworkError,
   setLastSyncTime,
 } from './utils/offlineSync';
+import {
+  createLocalProfile,
+  deleteLocalProfile,
+  getActiveProfileId,
+  isOfflineMobileMode,
+  loadLocalProfiles,
+  loadProfileExtras,
+  loadProfileGoal,
+  loadProfileRecords,
+  LocalProfile,
+  saveProfileExtras,
+  saveProfileGoal,
+  saveProfileRecords,
+  setActiveProfileId,
+  updateLocalProfile,
+} from './utils/localProfiles';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Header } from './components/Header';
+import {
+  CompactSubNavBar,
+  getDefaultSubTab,
+  MainSectionId,
+  NavigationRail,
+} from './components/NavigationRail';
+import { SmartAlertsBar } from './components/SmartAlertsBar';
 import { GoalProgressCard } from './components/GoalProgressCard';
 import { MetricStatCards } from './components/MetricStatCards';
 import { WeightGoalChart } from './components/WeightGoalChart';
 import { AnalyticsCharts } from './components/AnalyticsCharts';
 import { ForecastAnalyticsReport } from './components/ForecastAnalyticsReport';
+import { Glp1WellnessTab } from './components/Glp1WellnessTab';
+import { ProgressPhotosTab } from './components/ProgressPhotosTab';
 import { DataTable } from './components/DataTable';
 import { AddRecordModal } from './components/AddRecordModal';
 import { GoalModal } from './components/GoalModal';
 import { AuthModal } from './components/AuthModal';
 import { SettingsModal } from './components/SettingsModal';
-import { LineChart, Table, Sparkles, Compass, WifiOff } from 'lucide-react';
+import { CsvImportModal } from './components/CsvImportModal';
+import { RemindersModal } from './components/RemindersModal';
+import { LocalProfileModal } from './components/LocalProfileModal';
+import { PinLockScreen } from './components/PinLockScreen';
+import { WifiOff } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -29,13 +85,38 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const DashboardContent: React.FC = () => {
+  const offlineMobile = isOfflineMobileMode();
   const { user, isLoading: authLoading } = useAuth();
 
+  // Offline Mobile Local Profiles & 4-Digit PIN State
+  const [localProfiles, setLocalProfiles] = useState<LocalProfile[]>(() =>
+    offlineMobile ? loadLocalProfiles() : []
+  );
+  const [activeLocalProfile, setActiveLocalProfile] = useState<LocalProfile | null>(() => {
+    if (!offlineMobile) return null;
+    const all = loadLocalProfiles();
+    const savedId = getActiveProfileId();
+    return all.find((p) => p.id === savedId) || all[0] || null;
+  });
+  const [isPinUnlocked, setIsPinUnlocked] = useState<boolean>(() => {
+    if (!offlineMobile) return true;
+    const all = loadLocalProfiles();
+    const savedId = getActiveProfileId();
+    const prof = all.find((p) => p.id === savedId) || all[0] || null;
+    return !prof?.pin;
+  });
+  const [isLocalProfileModalOpen, setIsLocalProfileModalOpen] = useState<boolean>(false);
+
+  // Two-level navigation state
+  const [activeSection, setActiveSection] = useState<MainSectionId>('overview');
+  const [activeSubTab, setActiveSubTab] = useState<string>(getDefaultSubTab('overview'));
+
   const [records, setRecords] = useState<WeightRecord[]>([]);
-  const [goal, setGoal] = useState<GoalTarget>({ startWeight: 186, targetWeight: 90, startDate: '2026-03-01', unit: 'kg' });
+  const [goal, setGoal] = useState<GoalTarget>({ startWeight: 104.5, targetWeight: 76, startDate: '2026-07-01', unit: 'kg' });
+  const [extras, setExtras] = useState<UserExtras>(() => loadExtras() || getDefaultExtras());
   const [unit, setUnit] = useState<UnitSystem>('kg');
-  const [activeTab, setActiveTab] = useState<'analytics' | 'forecast' | 'history'>('analytics');
-  const [, setDataLoading] = useState<boolean>(false);
+  const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
+  const [privacyMode, setPrivacyMode] = useState<boolean>(() => loadPrivacyMode());
 
   // PWA & Offline Sync state
   const [isOnline, setIsOnline] = useState<boolean>(
@@ -52,10 +133,47 @@ const DashboardContent: React.FC = () => {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isRemindersModalOpen, setIsRemindersModalOpen] = useState(false);
 
-  // Load user data from Centralized API Backend (or Local Storage fallback when offline)
+  const handleSelectSection = (section: MainSectionId) => {
+    setActiveSection(section);
+    setActiveSubTab(getDefaultSubTab(section));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectSubTab = (subTab: string) => {
+    setActiveSubTab(subTab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Apply theme attribute
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    saveTheme(theme);
+  }, [theme]);
+
+  useEffect(() => {
+    savePrivacyMode(privacyMode);
+  }, [privacyMode]);
+
+  // Load user data (Offline Mobile Profile, Logged-In Cloud User, or Fixed 70-Entry 6-Month Guest Preview)
   const fetchUserData = useCallback(async () => {
-    setDataLoading(true);
+    // Purge legacy v3 keys so old personal guest data never reappears
+    purgeLegacyGuestStorage();
+
+    if (offlineMobile) {
+      if (!activeLocalProfile) return;
+      const profRecs = loadProfileRecords(activeLocalProfile.id);
+      const profGoal = loadProfileGoal(activeLocalProfile.id, profRecs);
+      const profExtras = loadProfileExtras(activeLocalProfile.id);
+      setRecords(profRecs);
+      setGoal(profGoal);
+      setExtras(profExtras);
+      setUnit(activeLocalProfile.unitPreference || 'kg');
+      return;
+    }
+
     try {
       if (user) {
         setPendingSyncCount(getPendingSyncCount(user.id));
@@ -63,13 +181,14 @@ const DashboardContent: React.FC = () => {
         if (!navigator.onLine) {
           const localRecs = loadRecords();
           const localGoal = loadGoalTarget(localRecs);
+          const localExt = loadExtras() || getDefaultExtras();
           setRecords(localRecs);
           setGoal(localGoal);
+          setExtras(localExt);
           setUnit(user.unitPreference || loadUnit());
           return;
         }
 
-        // Flush any queued offline edits first so server data reflects them
         if (getPendingSyncCount(user.id) > 0 && !syncingRef.current) {
           syncingRef.current = true;
           setIsSyncing(true);
@@ -82,43 +201,59 @@ const DashboardContent: React.FC = () => {
           }
         }
 
-        // Authenticated mode -> fetch from centralized database API
-        const [fetchedRecords, fetchedGoal] = await Promise.all([
+        const [fetchedRecords, fetchedGoal, fetchedExtras] = await Promise.all([
           api.getRecords(),
           api.getGoal(),
+          api.getExtras().catch(() => null),
         ]);
         setRecords(fetchedRecords);
         setGoal(fetchedGoal);
-        // Persist latest snapshot locally for offline access
+        const mergedExtras = fetchedExtras ? { ...getDefaultExtras(), ...fetchedExtras } : getDefaultExtras();
+        setExtras(mergedExtras);
+
         saveRecords(fetchedRecords);
         saveGoalTarget(fetchedGoal);
+        saveExtras(mergedExtras);
         setLastSyncTime(new Date().toISOString());
+
         if (user.unitPreference) {
           setUnit(user.unitPreference);
           saveUnit(user.unitPreference);
         }
       } else {
         setPendingSyncCount(0);
-        // Unauthenticated mode -> fallback to local storage demo data
+        setUnit(loadUnit());
         const localRecs = loadRecords();
-        const localGoal = loadGoalTarget(localRecs);
-        const localUnit = loadUnit();
-        setRecords(localRecs);
-        setGoal(localGoal);
-        setUnit(localUnit);
+        if (localRecs.length === 0) {
+          const bundle = generateGuestRandomBundle();
+          setRecords(bundle.records);
+          setGoal(bundle.goal);
+          setExtras(bundle.extras);
+          saveRecords(bundle.records);
+          saveGoalTarget(bundle.goal);
+          saveExtras(bundle.extras);
+        } else {
+          setRecords(localRecs);
+          setGoal(loadGoalTarget(localRecs));
+          setExtras(loadExtras() || getDefaultExtras());
+        }
       }
     } catch (err) {
-      console.warn('Failed to load data from API server, using local storage fallback', err);
+      console.warn('Failed to load data from API server, using local fallback', err);
       const localRecs = loadRecords();
-      const localGoal = loadGoalTarget(localRecs);
-      const localUnit = loadUnit();
-      setRecords(localRecs);
-      setGoal(localGoal);
-      setUnit(localUnit);
-    } finally {
-      setDataLoading(false);
+      if (!user && localRecs.length === 0) {
+        const bundle = generateGuestRandomBundle();
+        setRecords(bundle.records);
+        setGoal(bundle.goal);
+        setExtras(bundle.extras);
+      } else {
+        setRecords(localRecs);
+        setGoal(loadGoalTarget(localRecs));
+        setExtras(loadExtras() || getDefaultExtras());
+        setUnit(loadUnit());
+      }
     }
-  }, [user]);
+  }, [offlineMobile, activeLocalProfile, user]);
 
   const syncPendingChanges = useCallback(async () => {
     if (!user || !navigator.onLine || syncingRef.current) return;
@@ -128,14 +263,20 @@ const DashboardContent: React.FC = () => {
       const res = await flushSyncQueue(user.id);
       setPendingSyncCount(res.remaining);
       if (res.synced > 0) {
-        const [fetchedRecords, fetchedGoal] = await Promise.all([
+        const [fetchedRecords, fetchedGoal, fetchedExtras] = await Promise.all([
           api.getRecords(),
           api.getGoal(),
+          api.getExtras().catch(() => null),
         ]);
         setRecords(fetchedRecords);
         setGoal(fetchedGoal);
         saveRecords(fetchedRecords);
         saveGoalTarget(fetchedGoal);
+        if (fetchedExtras) {
+          const merged = { ...getDefaultExtras(), ...fetchedExtras };
+          setExtras(merged);
+          saveExtras(merged);
+        }
       }
     } catch (err) {
       console.warn('Background sync failed; will retry when online', err);
@@ -146,27 +287,65 @@ const DashboardContent: React.FC = () => {
   }, [user]);
 
   useEffect(() => {
-    if (!authLoading) {
+    if (offlineMobile || !authLoading) {
       fetchUserData();
     }
-  }, [user, authLoading, fetchUserData]);
+  }, [offlineMobile, activeLocalProfile, user, authLoading, fetchUserData]);
 
-  // Listen to browser online/offline, PWA install prompt, and Service Worker sync triggers
+  // Local Profile Handlers (Offline Mobile Mode)
+  const handleSelectLocalProfile = (prof: LocalProfile) => {
+    setActiveProfileId(prof.id);
+    setActiveLocalProfile(prof);
+    setIsPinUnlocked(!prof.pin);
+    setIsLocalProfileModalOpen(false);
+  };
+
+  const handleCreateLocalProfile = (input: {
+    name: string;
+    heightCm: number;
+    unitPreference: UnitSystem;
+    startWeight: number;
+    targetWeight: number;
+    pin?: string;
+  }) => {
+    const created = createLocalProfile(input);
+    const updatedList = loadLocalProfiles();
+    setLocalProfiles(updatedList);
+    setActiveProfileId(created.id);
+    setActiveLocalProfile(created);
+    setIsPinUnlocked(true);
+    setIsLocalProfileModalOpen(false);
+  };
+
+  const handleUpdateLocalProfile = (updated: LocalProfile) => {
+    const nextList = updateLocalProfile(updated);
+    setLocalProfiles(nextList);
+    setActiveLocalProfile(updated);
+  };
+
+  const handleDeleteLocalProfile = (id: string) => {
+    const nextList = deleteLocalProfile(id);
+    setLocalProfiles(nextList);
+    if (activeLocalProfile?.id === id) {
+      const fallback = nextList[0] || null;
+      setActiveProfileId(fallback?.id || null);
+      setActiveLocalProfile(fallback);
+      setIsPinUnlocked(!fallback?.pin);
+    }
+  };
+
+  // Online/offline, PWA install prompt & SW sync events
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
       syncPendingChanges();
     };
-    const handleOffline = () => {
-      setIsOnline(false);
-    };
+    const handleOffline = () => setIsOnline(false);
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
     };
-    const handleAppInstalled = () => {
-      setInstallPrompt(null);
-    };
+    const handleAppInstalled = () => setInstallPrompt(null);
     const handleSwMessage = (event: MessageEvent) => {
       if (event.data?.type === 'TRIGGER_SYNC') {
         syncPendingChanges();
@@ -188,17 +367,86 @@ const DashboardContent: React.FC = () => {
     };
   }, [syncPendingChanges]);
 
+  // Local PWA Reminder Checker
+  useEffect(() => {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    const { enabled, shotDayOfWeek, shotTime, weighInEnabled, weighInTime } = extras.reminders;
+    if (!enabled && !weighInEnabled) return;
+
+    const timer = window.setInterval(() => {
+      const now = new Date();
+      const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const todayKey = now.toISOString().slice(0, 10);
+
+      if (enabled && now.getDay() === shotDayOfWeek && hhmm === shotTime) {
+        const k = `fitpulse_notified_shot_${todayKey}`;
+        if (!localStorage.getItem(k)) {
+          localStorage.setItem(k, '1');
+          new Notification('FitPulse Pro — Shot Day Reminder', {
+            body: 'Time for your scheduled weekly GLP-1 shot!',
+            icon: '/icons/icon-192.png',
+          });
+        }
+      }
+      if (weighInEnabled && hhmm === weighInTime) {
+        const k = `fitpulse_notified_weigh_${todayKey}`;
+        if (!localStorage.getItem(k)) {
+          localStorage.setItem(k, '1');
+          new Notification('FitPulse Pro — Weigh-In Reminder', {
+            body: 'Log your morning weigh-in to keep your forecast accurate.',
+            icon: '/icons/icon-192.png',
+          });
+        }
+      }
+    }, 30000);
+
+    return () => window.clearInterval(timer);
+  }, [extras.reminders]);
+
   const handleInstallPwa = async () => {
     if (!installPrompt) return;
     await installPrompt.prompt();
     const choice = await installPrompt.userChoice;
-    if (choice.outcome === 'accepted') {
-      setInstallPrompt(null);
+    if (choice.outcome === 'accepted') setInstallPrompt(null);
+  };
+
+  const handleUpdateExtras = async (next: UserExtras) => {
+    setExtras(next);
+    if (offlineMobile && activeLocalProfile) {
+      saveProfileExtras(activeLocalProfile.id, next);
+      return;
     }
+    saveExtras(next);
+
+    if (user) {
+      if (!navigator.onLine) {
+        setPendingSyncCount(enqueueSyncOp({ userId: user.id, type: 'UPDATE_EXTRAS', payload: next }));
+        return;
+      }
+      try {
+        await api.updateExtras(next);
+      } catch (err) {
+        if (isLikelyNetworkError(err)) {
+          setPendingSyncCount(enqueueSyncOp({ userId: user.id, type: 'UPDATE_EXTRAS', payload: next }));
+        }
+      }
+    }
+  };
+
+  const handleUpdateMedicationProfile = (profile: MedicationProfile) => {
+    handleUpdateExtras({ ...extras, medicationProfile: profile });
+  };
+
+  const handleSaveReminders = (reminders: ReminderSettings) => {
+    handleUpdateExtras({ ...extras, reminders });
   };
 
   const handleToggleUnit = async (newUnit: UnitSystem) => {
     setUnit(newUnit);
+    if (offlineMobile && activeLocalProfile) {
+      handleUpdateLocalProfile({ ...activeLocalProfile, unitPreference: newUnit });
+      return;
+    }
     saveUnit(newUnit);
     if (user) {
       if (!navigator.onLine) {
@@ -210,8 +458,6 @@ const DashboardContent: React.FC = () => {
       } catch (err) {
         if (isLikelyNetworkError(err)) {
           setPendingSyncCount(enqueueSyncOp({ userId: user.id, type: 'UPDATE_SETTINGS', payload: { unitPreference: newUnit } }));
-        } else {
-          console.error('Failed to sync unit preference to API', err);
         }
       }
     }
@@ -220,6 +466,10 @@ const DashboardContent: React.FC = () => {
   const handleAddRecord = async (newRec: WeightRecord) => {
     const updated = [...records, newRec].sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
     setRecords(updated);
+    if (offlineMobile && activeLocalProfile) {
+      saveProfileRecords(activeLocalProfile.id, updated);
+      return;
+    }
     saveRecords(updated);
 
     if (user) {
@@ -232,16 +482,18 @@ const DashboardContent: React.FC = () => {
       } catch (err) {
         if (isLikelyNetworkError(err)) {
           setPendingSyncCount(enqueueSyncOp({ userId: user.id, type: 'ADD_RECORD', payload: newRec }));
-        } else {
-          console.error('Failed to add record to API database', err);
         }
       }
     }
   };
 
   const handleDeleteRecord = async (id: string) => {
-    const updated = records.filter(r => r.id !== id);
+    const updated = records.filter((r) => r.id !== id);
     setRecords(updated);
+    if (offlineMobile && activeLocalProfile) {
+      saveProfileRecords(activeLocalProfile.id, updated);
+      return;
+    }
     saveRecords(updated);
 
     if (user) {
@@ -254,8 +506,6 @@ const DashboardContent: React.FC = () => {
       } catch (err) {
         if (isLikelyNetworkError(err)) {
           setPendingSyncCount(enqueueSyncOp({ userId: user.id, type: 'DELETE_RECORD', payload: { id } }));
-        } else {
-          console.error('Failed to delete record from API database', err);
         }
       }
     }
@@ -264,6 +514,10 @@ const DashboardContent: React.FC = () => {
   const handleImportRecords = async (newRecords: WeightRecord[]) => {
     const merged = [...records, ...newRecords].sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
     setRecords(merged);
+    if (offlineMobile && activeLocalProfile) {
+      saveProfileRecords(activeLocalProfile.id, merged);
+      return;
+    }
     saveRecords(merged);
 
     if (user) {
@@ -279,8 +533,6 @@ const DashboardContent: React.FC = () => {
       } catch (err) {
         if (isLikelyNetworkError(err)) {
           setPendingSyncCount(enqueueSyncOp({ userId: user.id, type: 'IMPORT_RECORDS', payload: newRecords }));
-        } else {
-          console.error('Failed to import records to API database', err);
         }
       }
     }
@@ -288,6 +540,10 @@ const DashboardContent: React.FC = () => {
 
   const handleSaveGoal = async (newGoal: GoalTarget) => {
     setGoal(newGoal);
+    if (offlineMobile && activeLocalProfile) {
+      saveProfileGoal(activeLocalProfile.id, newGoal);
+      return;
+    }
     saveGoalTarget(newGoal);
 
     if (user) {
@@ -300,8 +556,6 @@ const DashboardContent: React.FC = () => {
       } catch (err) {
         if (isLikelyNetworkError(err)) {
           setPendingSyncCount(enqueueSyncOp({ userId: user.id, type: 'UPDATE_GOAL', payload: newGoal }));
-        } else {
-          console.error('Failed to save goal to API database', err);
         }
       }
     }
@@ -314,206 +568,302 @@ const DashboardContent: React.FC = () => {
 
   const latestRecord = records.length > 0 ? records[records.length - 1] : undefined;
   const previousRecord = records.length > 1 ? records[records.length - 2] : undefined;
+  const effectiveHeightCm =
+    (offlineMobile ? activeLocalProfile?.heightCm : user?.defaultHeightCm) ||
+    latestRecord?.height ||
+    176;
+
+  const handleOpenClinicianReport = () => {
+    openClinicianReport({
+      userName: offlineMobile ? (activeLocalProfile?.name || 'Local Profile') : (user ? user.name : 'Demo Profile'),
+      records,
+      goal,
+      unit,
+      heightCm: effectiveHeightCm,
+      extras,
+    });
+  };
+
+  // Offline Mobile Mode: First-launch profile setup
+  if (offlineMobile && !activeLocalProfile) {
+    return (
+      <LocalProfileModal
+        isOpen={true}
+        forceCreate={true}
+        profiles={localProfiles}
+        activeProfile={null}
+        onClose={() => {}}
+        onSelectProfile={handleSelectLocalProfile}
+        onCreateProfile={handleCreateLocalProfile}
+        onUpdateProfile={handleUpdateLocalProfile}
+        onDeleteProfile={handleDeleteLocalProfile}
+      />
+    );
+  }
+
+  // Offline Mobile Mode: 4-Digit PIN Lock Screen
+  if (offlineMobile && activeLocalProfile?.pin && !isPinUnlocked) {
+    return (
+      <>
+        <PinLockScreen
+          profile={activeLocalProfile}
+          onUnlock={() => setIsPinUnlocked(true)}
+          hasOtherProfiles={localProfiles.length > 1}
+          onSwitchProfile={() => setIsLocalProfileModalOpen(true)}
+        />
+        <LocalProfileModal
+          isOpen={isLocalProfileModalOpen}
+          profiles={localProfiles}
+          activeProfile={activeLocalProfile}
+          onClose={() => setIsLocalProfileModalOpen(false)}
+          onSelectProfile={handleSelectLocalProfile}
+          onCreateProfile={handleCreateLocalProfile}
+          onUpdateProfile={handleUpdateLocalProfile}
+          onDeleteProfile={handleDeleteLocalProfile}
+        />
+      </>
+    );
+  }
 
   return (
-    <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '16px' }} className="app-layout">
-
-      {/* Top Header */}
-      <Header
-        unit={unit}
-        onToggleUnit={handleToggleUnit}
-        onOpenAddModal={() => setIsAddModalOpen(true)}
-        onOpenGoalModal={() => setIsGoalModalOpen(true)}
-        onOpenAuthModal={openAuthModalWithMode}
-        onOpenSettingsModal={() => setIsSettingsModalOpen(true)}
-        records={records}
-        onImportRecords={handleImportRecords}
-        isOnline={isOnline}
-        isSyncing={isSyncing}
-        pendingSyncCount={pendingSyncCount}
-        onSyncNow={syncPendingChanges}
-        canInstallPwa={Boolean(installPrompt)}
-        onInstallPwa={handleInstallPwa}
+    <div className={`app-shell ${privacyMode ? 'privacy-mode' : ''}`}>
+      {/* Two-Level Fixed Vertical Navigation (Primary + Contextual Secondary) */}
+      <NavigationRail
+        activeSection={activeSection}
+        activeSubTab={activeSubTab}
+        onSelectSection={handleSelectSection}
+        onSelectSubTab={handleSelectSubTab}
       />
 
-      {/* Offline Banner */}
-      {!isOnline && (
-        <div className="glass-card" style={{
-          padding: '10px 18px',
-          marginBottom: '18px',
-          borderRadius: '14px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '10px',
-          border: '1px solid rgba(245, 158, 11, 0.35)',
-          background: 'rgba(245, 158, 11, 0.1)',
-          color: '#fde68a',
-          fontSize: '0.84rem',
-        }}>
-          <WifiOff size={18} color="#fbbf24" style={{ flexShrink: 0 }} />
-          <span>
-            <strong>You are offline.</strong> You can keep logging weights, editing goals, and viewing all charts—changes are saved locally and will automatically sync when your connection returns
-            {pendingSyncCount > 0 ? ` (${pendingSyncCount} pending).` : '.'}
-          </span>
-        </div>
-      )}
-
-      {/* Guest Centralized Mode Banner */}
-      {!user && !authLoading && (
-        <div className="glass-card" style={{
-          padding: '12px 20px',
-          marginBottom: '20px',
-          borderRadius: '16px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '12px',
-          border: '1px solid rgba(6, 182, 212, 0.25)',
-          background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.08) 0%, rgba(139, 92, 246, 0.08) 100%)'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Sparkles size={20} color="#06b6d4" />
-            <span style={{ fontSize: '0.88rem', color: '#e5e7eb' }}>
-              <strong>Centralized Cloud Sync Available!</strong> Create a free account or log in to sync your weight logs across devices.
-            </span>
-          </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button className="btn-secondary" style={{ fontSize: '0.8rem', padding: '6px 12px' }} onClick={() => openAuthModalWithMode('login')}>
-              Log In
-            </button>
-            <button className="btn-primary" style={{ fontSize: '0.8rem', padding: '6px 14px' }} onClick={() => openAuthModalWithMode('signup')}>
-              Sign Up Free
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Navigation Tabs Bar */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px', flexWrap: 'wrap' }} className="nav-tabs">
-        <button
-          onClick={() => setActiveTab('analytics')}
-          style={{
-            padding: '10px 22px',
-            borderRadius: '14px',
-            fontSize: '0.95rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            border: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: activeTab === 'analytics'
-              ? 'linear-gradient(135deg, #10b981 0%, #06b6d4 100%)'
-              : 'rgba(255, 255, 255, 0.06)',
-            color: activeTab === 'analytics' ? '#ffffff' : 'var(--text-muted)',
-            boxShadow: activeTab === 'analytics' ? '0 4px 16px rgba(16, 185, 129, 0.3)' : 'none',
-            transition: 'all 0.25s ease'
-          }}
-        >
-          <LineChart size={18} /> Analytics & Graphs
-        </button>
-
-        <button
-          onClick={() => setActiveTab('forecast')}
-          style={{
-            padding: '10px 22px',
-            borderRadius: '14px',
-            fontSize: '0.95rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            border: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: activeTab === 'forecast'
-              ? 'linear-gradient(135deg, #10b981 0%, #06b6d4 100%)'
-              : 'rgba(255, 255, 255, 0.06)',
-            color: activeTab === 'forecast' ? '#ffffff' : 'var(--text-muted)',
-            boxShadow: activeTab === 'forecast' ? '0 4px 16px rgba(16, 185, 129, 0.3)' : 'none',
-            transition: 'all 0.25s ease'
-          }}
-        >
-          <Compass size={18} /> Forecast & Velocity
-        </button>
-
-        <button
-          onClick={() => setActiveTab('history')}
-          style={{
-            padding: '10px 22px',
-            borderRadius: '14px',
-            fontSize: '0.95rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            border: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: activeTab === 'history'
-              ? 'linear-gradient(135deg, #10b981 0%, #06b6d4 100%)'
-              : 'rgba(255, 255, 255, 0.06)',
-            color: activeTab === 'history' ? '#ffffff' : 'var(--text-muted)',
-            boxShadow: activeTab === 'history' ? '0 4px 16px rgba(16, 185, 129, 0.3)' : 'none',
-            transition: 'all 0.25s ease'
-          }}
-        >
-          <Table size={18} /> Entry History ({records.length})
-        </button>
-      </div>
-
-      {/* Target Progress Card */}
-      <div style={{ marginBottom: '24px' }}>
-        <GoalProgressCard
-          goal={goal}
-          currentRecord={latestRecord}
+      {/* Independently Scrollable Workspace */}
+      <div className="app-workspace">
+        {/* Sticky Compact Header */}
+        <Header
           unit={unit}
-          onEditGoal={() => setIsGoalModalOpen(true)}
+          onToggleUnit={handleToggleUnit}
+          onOpenAddModal={() => setIsAddModalOpen(true)}
+          onOpenGoalModal={() => setIsGoalModalOpen(true)}
+          onOpenAuthModal={openAuthModalWithMode}
+          onOpenSettingsModal={() => setIsSettingsModalOpen(true)}
+          onOpenImportModal={() => setIsImportModalOpen(true)}
+          onOpenRemindersModal={() => setIsRemindersModalOpen(true)}
+          onOpenClinicianReport={handleOpenClinicianReport}
+          records={records}
+          isOnline={isOnline}
+          isSyncing={isSyncing}
+          pendingSyncCount={pendingSyncCount}
+          onSyncNow={syncPendingChanges}
+          canInstallPwa={Boolean(installPrompt)}
+          onInstallPwa={handleInstallPwa}
+          theme={theme}
+          onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+          privacyMode={privacyMode}
+          onTogglePrivacy={() => setPrivacyMode((p) => !p)}
+          offlineMobileMode={offlineMobile}
+          activeLocalProfile={activeLocalProfile}
+          onOpenLocalProfileModal={() => setIsLocalProfileModalOpen(true)}
+          onLockProfile={() => setIsPinUnlocked(false)}
         />
-      </div>
 
-      {/* KPI Metric Stat Cards */}
-      <MetricStatCards
-        latestRecord={latestRecord}
-        previousRecord={previousRecord}
-        unit={unit}
-      />
-
-      {/* Tab 1: Analytics & Graphs */}
-      {activeTab === 'analytics' && (
-        <>
-          {/* Main Selectable Graph (Weight, BMI, or Both) */}
-          <WeightGoalChart
-            records={records}
-            goal={goal}
-            unit={unit}
+        <main className="app-main-content">
+          {/* Compact Secondary Bar (Tablet & Mobile only) */}
+          <CompactSubNavBar
+            activeSection={activeSection}
+            activeSubTab={activeSubTab}
+            onSelectSubTab={handleSelectSubTab}
           />
 
-          {/* Detailed Health Analytics (BMI History & Body Composition) */}
-          <AnalyticsCharts
-            records={records}
-            unit={unit}
-          />
-        </>
-      )}
+          {/* Offline Notice (Web PWA only) */}
+          {!offlineMobile && !isOnline && (
+            <div
+              className="neu-inset-sm"
+              style={{
+                padding: '9px 14px',
+                marginBottom: '16px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                fontSize: '0.82rem',
+                color: 'var(--accent-amber)',
+              }}
+            >
+              <WifiOff size={15} />
+              <span>
+                <strong>Offline Mode</strong> — changes are saved locally and will sync when back online
+                {pendingSyncCount > 0 ? ` (${pendingSyncCount} queued).` : '.'}
+              </span>
+            </div>
+          )}
 
-      {/* Tab 2: Forecast & Velocity Report (All Report Concepts) */}
-      {activeTab === 'forecast' && (
-        <ForecastAnalyticsReport
-          records={records}
-          goal={goal}
-          unit={unit}
-          defaultHeightCm={user?.defaultHeightCm || latestRecord?.height || 178}
-        />
-      )}
+          {/* ==================== 1. OVERVIEW ==================== */}
+          {activeSection === 'overview' && activeSubTab === 'trend' && (
+            <>
+              <SmartAlertsBar
+                records={records}
+                goal={goal}
+                unit={unit}
+                extras={extras}
+                heightCm={effectiveHeightCm}
+              />
+              <ForecastAnalyticsReport
+                records={records}
+                goal={goal}
+                unit={unit}
+                defaultHeightCm={effectiveHeightCm}
+                medicationProfile={extras.medicationProfile}
+                onUpdateMedicationProfile={handleUpdateMedicationProfile}
+                activeView="trend"
+              />
+              <WeightGoalChart records={records} goal={goal} unit={unit} />
+            </>
+          )}
 
-      {/* Tab 3: Entry History */}
-      {activeTab === 'history' && (
-        <DataTable
-          records={records}
-          unit={unit}
-          onDeleteRecord={handleDeleteRecord}
-        />
-      )}
+          {activeSection === 'overview' && activeSubTab === 'velocity' && (
+            <ForecastAnalyticsReport
+              records={records}
+              goal={goal}
+              unit={unit}
+              defaultHeightCm={effectiveHeightCm}
+              medicationProfile={extras.medicationProfile}
+              onUpdateMedicationProfile={handleUpdateMedicationProfile}
+              activeView="velocity"
+            />
+          )}
+
+          {activeSection === 'overview' && activeSubTab === 'forecast' && (
+            <ForecastAnalyticsReport
+              records={records}
+              goal={goal}
+              unit={unit}
+              defaultHeightCm={effectiveHeightCm}
+              medicationProfile={extras.medicationProfile}
+              onUpdateMedicationProfile={handleUpdateMedicationProfile}
+              activeView="forecast"
+            />
+          )}
+
+          {/* ==================== 2. PERSONAL ==================== */}
+          {activeSection === 'personal' && activeSubTab === 'goals' && (
+            <>
+              <div style={{ marginBottom: '20px' }} className="privacy-sensitive">
+                <GoalProgressCard
+                  goal={goal}
+                  currentRecord={latestRecord}
+                  unit={unit}
+                  onEditGoal={() => setIsGoalModalOpen(true)}
+                />
+              </div>
+              <div className="privacy-sensitive">
+                <MetricStatCards
+                  latestRecord={latestRecord}
+                  previousRecord={previousRecord}
+                  unit={unit}
+                />
+              </div>
+            </>
+          )}
+
+          {activeSection === 'personal' && activeSubTab === 'composition' && (
+            <>
+              <AnalyticsCharts records={records} unit={unit} />
+              <ForecastAnalyticsReport
+                records={records}
+                goal={goal}
+                unit={unit}
+                defaultHeightCm={effectiveHeightCm}
+                medicationProfile={extras.medicationProfile}
+                onUpdateMedicationProfile={handleUpdateMedicationProfile}
+                activeView="muscle"
+              />
+            </>
+          )}
+
+          {activeSection === 'personal' && activeSubTab === 'tdee' && (
+            <Glp1WellnessTab
+              extras={extras}
+              onUpdateExtras={handleUpdateExtras}
+              latestRecord={latestRecord}
+              goal={goal}
+              unit={unit}
+              heightCm={effectiveHeightCm}
+              activeSubTab="tdee"
+            />
+          )}
+
+          {activeSection === 'personal' && activeSubTab === 'measurements' && (
+            <Glp1WellnessTab
+              extras={extras}
+              onUpdateExtras={handleUpdateExtras}
+              latestRecord={latestRecord}
+              goal={goal}
+              unit={unit}
+              heightCm={effectiveHeightCm}
+              activeSubTab="measurements"
+            />
+          )}
+
+          {/* ==================== 3. GLP-1 ==================== */}
+          {activeSection === 'glp1' && activeSubTab === 'shots' && (
+            <Glp1WellnessTab
+              extras={extras}
+              onUpdateExtras={handleUpdateExtras}
+              latestRecord={latestRecord}
+              goal={goal}
+              unit={unit}
+              heightCm={effectiveHeightCm}
+              activeSubTab="shots"
+            />
+          )}
+
+          {activeSection === 'glp1' && activeSubTab === 'symptoms' && (
+            <Glp1WellnessTab
+              extras={extras}
+              onUpdateExtras={handleUpdateExtras}
+              latestRecord={latestRecord}
+              goal={goal}
+              unit={unit}
+              heightCm={effectiveHeightCm}
+              activeSubTab="symptoms"
+            />
+          )}
+
+          {activeSection === 'glp1' && activeSubTab === 'dose' && (
+            <ForecastAnalyticsReport
+              records={records}
+              goal={goal}
+              unit={unit}
+              defaultHeightCm={effectiveHeightCm}
+              medicationProfile={extras.medicationProfile}
+              onUpdateMedicationProfile={handleUpdateMedicationProfile}
+              activeView="dose"
+            />
+          )}
+
+          {/* ==================== 4. PHOTOS ==================== */}
+          {activeSection === 'photos' && (
+            <ProgressPhotosTab
+              latestRecord={latestRecord}
+              unit={unit}
+              activeSubTab={activeSubTab === 'saved' ? 'saved' : 'timeline'}
+            />
+          )}
+
+          {/* ==================== 5. HISTORY ==================== */}
+          {activeSection === 'history' && (
+            <DataTable
+              records={records}
+              unit={unit}
+              onDeleteRecord={handleDeleteRecord}
+              viewMode={activeSubTab === 'milestones' ? 'milestones' : 'log'}
+            />
+          )}
+
+          {/* Subtle Footer */}
+          <footer style={{ textAlign: 'center', marginTop: '32px', color: 'var(--text-subtle)', fontSize: '0.76rem' }}>
+            FitPulse Pro • {offlineMobile ? `Offline Mobile (${activeLocalProfile?.name})` : user ? `${user.email} (Cloud Sync)` : 'Preview Mode (70 entries / 6 months)'}
+          </footer>
+        </main>
+      </div>
 
       {/* Modals */}
       <AddRecordModal
@@ -521,7 +871,7 @@ const DashboardContent: React.FC = () => {
         onClose={() => setIsAddModalOpen(false)}
         onAddRecord={handleAddRecord}
         unit={unit}
-        defaultHeightCm={user?.defaultHeightCm || latestRecord?.height || 178}
+        defaultHeightCm={effectiveHeightCm}
       />
 
       <GoalModal
@@ -545,11 +895,33 @@ const DashboardContent: React.FC = () => {
         onUnitChange={handleToggleUnit}
       />
 
-      {/* Footer */}
-      <footer style={{ textAlign: 'center', margin: '32px 0 16px 0', color: 'var(--text-subtle)', fontSize: '0.8rem' }}>
-        FitPulse Pro Health & Weight Analytics Dashboard • {user ? `Logged in as ${user.email} (Centralized SQLite DB)` : 'Guest Mode (Data saved locally)'}
-      </footer>
+      <CsvImportModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onConfirmImport={handleImportRecords}
+        defaultHeightCm={effectiveHeightCm}
+        unit={unit}
+      />
 
+      <RemindersModal
+        isOpen={isRemindersModalOpen}
+        onClose={() => setIsRemindersModalOpen(false)}
+        reminders={extras.reminders}
+        onSaveReminders={handleSaveReminders}
+      />
+
+      {offlineMobile && (
+        <LocalProfileModal
+          isOpen={isLocalProfileModalOpen}
+          profiles={localProfiles}
+          activeProfile={activeLocalProfile}
+          onClose={() => setIsLocalProfileModalOpen(false)}
+          onSelectProfile={handleSelectLocalProfile}
+          onCreateProfile={handleCreateLocalProfile}
+          onUpdateProfile={handleUpdateLocalProfile}
+          onDeleteProfile={handleDeleteLocalProfile}
+        />
+      )}
     </div>
   );
 };

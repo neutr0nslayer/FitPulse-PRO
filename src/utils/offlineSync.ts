@@ -1,4 +1,4 @@
-import { GoalTarget, WeightRecord } from '../types/health';
+import { GoalTarget, UserExtras, WeightRecord } from '../types/health';
 import { User, UserSettingsPayload } from '../types/auth';
 import { api } from './api';
 
@@ -11,7 +11,8 @@ export type SyncOp =
   | { id: string; userId: string; type: 'DELETE_RECORD'; payload: { id: string }; createdAt: number }
   | { id: string; userId: string; type: 'IMPORT_RECORDS'; payload: WeightRecord[]; createdAt: number }
   | { id: string; userId: string; type: 'UPDATE_GOAL'; payload: GoalTarget; createdAt: number }
-  | { id: string; userId: string; type: 'UPDATE_SETTINGS'; payload: UserSettingsPayload; createdAt: number };
+  | { id: string; userId: string; type: 'UPDATE_SETTINGS'; payload: UserSettingsPayload; createdAt: number }
+  | { id: string; userId: string; type: 'UPDATE_EXTRAS'; payload: UserExtras; createdAt: number };
 
 export function saveCachedUser(user: User | null): void {
   try {
@@ -96,6 +97,8 @@ export function enqueueSyncOp(
     }
   } else if (newOp.type === 'UPDATE_GOAL') {
     nextQueue = nextQueue.filter((q) => !(q.userId === newOp.userId && q.type === 'UPDATE_GOAL'));
+  } else if (newOp.type === 'UPDATE_EXTRAS') {
+    nextQueue = nextQueue.filter((q) => !(q.userId === newOp.userId && q.type === 'UPDATE_EXTRAS'));
   } else if (newOp.type === 'UPDATE_SETTINGS') {
     const existingIdx = nextQueue.findIndex(
       (q) => q.userId === newOp.userId && q.type === 'UPDATE_SETTINGS'
@@ -165,6 +168,8 @@ export async function flushSyncQueue(userId: string): Promise<{
           await api.updateGoal(op.payload);
         } else if (op.type === 'UPDATE_SETTINGS') {
           await api.updateSettings(op.payload);
+        } else if (op.type === 'UPDATE_EXTRAS') {
+          await api.updateExtras(op.payload);
         }
         synced++;
       } catch (err) {
@@ -205,11 +210,22 @@ export function requestBackgroundSync(): void {
 }
 
 export function registerServiceWorker(): void {
-  if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch((err) => {
-        console.warn('Service worker registration failed:', err);
-      });
-    });
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+
+  // In Vite dev mode, unregister any previously installed SW so HMR & fresh modules always load
+  if (import.meta.env.DEV) {
+    navigator.serviceWorker.getRegistrations().then((regs) => {
+      regs.forEach((r) => r.unregister());
+    }).catch(() => undefined);
+    if ('caches' in window) {
+      caches.keys().then((keys) => keys.forEach((k) => caches.delete(k))).catch(() => undefined);
+    }
+    return;
   }
+
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => {
+      console.warn('Service worker registration failed:', err);
+    });
+  });
 }

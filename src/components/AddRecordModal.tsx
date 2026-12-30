@@ -84,7 +84,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
         
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Plus size={20} color="#10b981" /> Add New Weight Log
           </h2>
           <button className="btn-secondary" onClick={onClose} style={{ padding: '6px', borderRadius: '50%' }}>

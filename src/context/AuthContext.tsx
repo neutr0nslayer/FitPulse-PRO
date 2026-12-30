@@ -7,6 +7,7 @@ import {
   loadCachedUser,
   saveCachedUser,
 } from '../utils/offlineSync';
+import { isOfflineMobileMode } from '../utils/localProfiles';
 
 interface AuthContextType {
   user: User | null;
@@ -27,6 +28,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const initAuth = async () => {
+      if (isOfflineMobileMode()) {
+        setUser(null);
+        setIsLoading(false);
+        return;
+      }
+
       const storedToken = getStoredToken();
       if (!storedToken) {
         saveCachedUser(null);
