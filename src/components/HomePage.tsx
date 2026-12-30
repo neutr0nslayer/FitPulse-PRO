@@ -251,6 +251,16 @@ export const HomePage: React.FC<HomePageProps> = ({
               <a href="#privacy" className="lp-nav-link">
                 Privacy &amp; Offline
               </a>
+              <a
+                href={APK_RELEASES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="lp-nav-link"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: 'var(--accent)' }}
+              >
+                <Download size={14} />
+                <span>Downloads</span>
+              </a>
             </nav>
 
             <div className="lp-nav-actions">
@@ -264,16 +274,6 @@ export const HomePage: React.FC<HomePageProps> = ({
               >
                 {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
               </button>
-              <a
-                href={APK_RELEASES_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-secondary lp-nav-apk-link"
-                style={{ textDecoration: 'none' }}
-              >
-                <Download size={15} color="var(--accent)" />
-                <span>Downloads</span>
-              </a>
               <button type="button" className="btn-secondary" onClick={onOpenLogin}>
                 <LogIn size={15} />
                 <span>Log In</span>
