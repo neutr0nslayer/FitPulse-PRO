@@ -4,18 +4,28 @@ import { GoalTarget, UserExtras, WeightRecord } from '../types/health';
 const TOKEN_KEY = 'fitpulse_auth_token_v1';
 const API_BASE_KEY = 'fitpulse_api_base_url_v1';
 
+export function normalizeApiBaseUrl(url: string): string {
+  let cleaned = url.trim().replace(/\/+$/, '');
+  if (!cleaned) return '';
+  if (!/^https?:\/\//i.test(cleaned)) {
+    cleaned = `http://${cleaned}`;
+  }
+  cleaned = cleaned.replace(/\/api$/i, '');
+  return cleaned;
+}
+
 export function getApiBaseUrl(): string {
   try {
     const saved = localStorage.getItem(API_BASE_KEY);
-    if (saved !== null && saved.trim() !== '') return saved.trim().replace(/\/$/, '');
+    if (saved !== null && saved.trim() !== '') return normalizeApiBaseUrl(saved);
   } catch {
     // ignore
   }
-  return (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+  return normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL || '');
 }
 
 export function setApiBaseUrl(url: string): void {
-  const cleaned = url.trim().replace(/\/$/, '');
+  const cleaned = normalizeApiBaseUrl(url);
   if (cleaned) {
     localStorage.setItem(API_BASE_KEY, cleaned);
   } else {
@@ -47,10 +57,19 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
   }
 
   const baseUrl = getApiBaseUrl();
-  const response = await fetch(`${baseUrl}/api${endpoint}`, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/api${endpoint}`, {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new Error(
+      baseUrl
+        ? `Cannot reach server at ${baseUrl}. Check that your server is running and reachable from this device.`
+        : 'Cannot reach API server. Please enter your Online Server URL (e.g. http://192.168.1.2:3001).'
+    );
+  }
 
   const contentType = response.headers.get('content-type') || '';
   let data: any;

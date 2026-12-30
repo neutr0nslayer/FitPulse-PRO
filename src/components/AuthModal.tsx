@@ -67,7 +67,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
     setIsSubmitting(true);
 
     try {
-      if (isOnlineMobile && serverUrl.trim()) {
+      if (isOnlineMobile) {
+        if (!serverUrl.trim()) {
+          throw new Error('Please enter your Online Server URL (e.g. http://192.168.1.2:3001).');
+        }
         setApiBaseUrl(serverUrl);
       }
       if (mode === 'login') {
@@ -99,7 +102,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
     setError(null);
     setIsSubmitting(true);
     try {
-      if (isOnlineMobile && serverUrl.trim()) {
+      if (isOnlineMobile) {
+        if (!serverUrl.trim()) {
+          throw new Error('Please enter your Online Server URL (e.g. http://192.168.1.2:3001).');
+        }
         setApiBaseUrl(serverUrl);
       }
       await login({ email: 'demo@fitpulse.pro', password: 'password123' });

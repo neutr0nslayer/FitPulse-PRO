@@ -4,8 +4,12 @@ const config: CapacitorConfig = {
   appId: 'pro.fitpulse.offline',
   appName: 'FitPulse Pro',
   webDir: 'dist-mobile',
+  server: {
+    androidScheme: 'http',
+    cleartext: true,
+  },
   android: {
-    allowMixedContent: false,
+    allowMixedContent: true,
   },
 };
 
