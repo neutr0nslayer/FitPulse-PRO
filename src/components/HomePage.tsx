@@ -10,8 +10,6 @@ import {
   LogIn,
   UserPlus,
   Sparkles,
-  Sun,
-  Moon,
   ArrowRight,
   ShieldCheck,
   HardDrive,
@@ -183,8 +181,6 @@ const RevealSection: React.FC<{
 export const HomePage: React.FC<HomePageProps> = ({
   isAuthenticated,
   standalone = false,
-  theme,
-  onToggleTheme,
   onOpenLogin,
   onOpenSignup,
   onEnterDemoPreview,
@@ -195,7 +191,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     SHOWCASE_ITEMS.find((item) => item.id === activeShowcase) ?? SHOWCASE_ITEMS[0];
 
   return (
-    <div className={`lp-root ${standalone ? 'lp-standalone' : ''}`}>
+    <div data-theme="dark" className={`lp-root ${standalone ? 'lp-standalone' : ''}`}>
       {/* Restrained Atmospheric Background */}
       <div className="lp-bg-atmosphere" aria-hidden="true">
         <div className="lp-bg-glow-1" />
@@ -264,16 +260,6 @@ export const HomePage: React.FC<HomePageProps> = ({
             </nav>
 
             <div className="lp-nav-actions">
-              <button
-                type="button"
-                className="btn-secondary lp-theme-btn"
-                onClick={onToggleTheme}
-                style={{ padding: '8px 10px' }}
-                title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Theme`}
-                aria-label={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Theme`}
-              >
-                {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
-              </button>
               <button type="button" className="btn-secondary" onClick={onOpenLogin}>
                 <LogIn size={15} />
                 <span>Log In</span>
