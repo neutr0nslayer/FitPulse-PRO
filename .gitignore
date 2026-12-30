@@ -19,6 +19,7 @@ android-online/
 local.properties
 *.apk
 !releases/*.apk
+*.idsig
 *.aab
 *.ap_
 *.dex
