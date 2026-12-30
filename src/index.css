@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 :root {
+  color-scheme: dark;
   --font-primary: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: 'Plus Jakarta Sans', sans-serif;
 
@@ -45,6 +46,7 @@
 
 /* Soft Sage Light Mode — High Contrast Accessible Tokens */
 [data-theme="light"] {
+  color-scheme: light;
   --bg-dark: #DDEBE5;
   --bg-surface: #DDEBE5;
   --bg-card: #DDEBE5;
@@ -799,6 +801,18 @@ h1, h2, h3, h4, h5, h6 {
 
 .form-input::placeholder {
   color: var(--text-subtle);
+}
+
+/* Remove harsh browser number input spinner boxes */
+input[type="number"].form-input::-webkit-inner-spin-button,
+input[type="number"].form-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"].form-input {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 /* Prevent browser autofill from turning dark/sage inputs bright white */

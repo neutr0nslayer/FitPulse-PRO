@@ -243,14 +243,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
               {/* Unit Preference Selector */}
               <div>
                 <label style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-                  <Scale size={14} color="#10b981" /> Preferred Unit System
+                  <Scale size={14} color="var(--accent)" /> Preferred Unit System
                 </label>
-                <div className="pill-selector">
+                <div className="pill-selector" style={{ width: '100%' }}>
                   <button
                     type="button"
                     className={`pill-btn ${unitPreference === 'kg' ? 'active' : ''}`}
                     onClick={() => handleUnitChange('kg')}
-                    style={{ flex: 1, textAlign: 'center' }}
+                    style={{ flex: 1, justifyContent: 'center', whiteSpace: 'nowrap' }}
                   >
                     Metric (kg / cm)
                   </button>
@@ -258,7 +258,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
                     type="button"
                     className={`pill-btn ${unitPreference === 'lbs' ? 'active' : ''}`}
                     onClick={() => handleUnitChange('lbs')}
-                    style={{ flex: 1, textAlign: 'center' }}
+                    style={{ flex: 1, justifyContent: 'center', whiteSpace: 'nowrap' }}
                   >
                     Imperial (lbs / in)
                   </button>
