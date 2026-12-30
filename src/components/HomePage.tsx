@@ -21,6 +21,7 @@ import {
   CheckCircle2,
   BarChart3,
   Layers,
+  Download,
 } from 'lucide-react';
 import { ThemeMode } from '../types/health';
 
@@ -123,7 +124,7 @@ const SHOWCASE_ITEMS: ShowcaseItem[] = [
   },
 ];
 
-/* Small Reveal Wrapper respecting prefers-reduced-motion */
+/* Single-Module-in-Focus Scroll Reveal Wrapper (respects prefers-reduced-motion) */
 const RevealSection: React.FC<{
   id?: string;
   className?: string;
@@ -131,31 +132,48 @@ const RevealSection: React.FC<{
 }> = ({ id, className = '', children }) => {
   const ref = useRef<HTMLElement | null>(null);
   const [visible, setVisible] = useState(false);
+  const [focused, setFocused] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
       setVisible(true);
+      setFocused(true);
       return;
     }
-    const observer = new IntersectionObserver(
+
+    const revealObserver = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
           setVisible(true);
-          observer.disconnect();
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+      { threshold: 0.06 }
     );
-    observer.observe(el);
-    return () => observer.disconnect();
+
+    const focusObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        setFocused(entry.isIntersecting);
+        if (entry.isIntersecting) setVisible(true);
+      },
+      { threshold: 0.18, rootMargin: '-12% 0px -18% 0px' }
+    );
+
+    revealObserver.observe(el);
+    focusObserver.observe(el);
+    return () => {
+      revealObserver.disconnect();
+      focusObserver.disconnect();
+    };
   }, []);
 
   return (
     <section
       id={id}
       ref={ref}
-      className={`lp-section lp-reveal ${visible ? 'is-visible' : ''} ${className}`}
+      className={`lp-section lp-reveal ${visible ? 'is-visible' : ''} ${focused ? 'is-focused' : ''} ${className}`}
     >
       {children}
     </section>
@@ -253,8 +271,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                 className="btn-secondary lp-nav-apk-link"
                 style={{ textDecoration: 'none' }}
               >
-                <Smartphone size={15} color="var(--accent)" />
-                <span>APKs</span>
+                <Download size={15} color="var(--accent)" />
+                <span>Downloads</span>
               </a>
               <button type="button" className="btn-secondary" onClick={onOpenLogin}>
                 <LogIn size={15} />
@@ -314,8 +332,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                       className="btn-secondary lp-btn-lg"
                       style={{ textDecoration: 'none' }}
                     >
-                      <Smartphone size={16} color="var(--accent)" />
-                      <span>Download Android APKs</span>
+                      <Download size={16} color="var(--accent)" />
+                      <span>Downloads</span>
                     </a>
                   </>
                 ) : (
@@ -1135,129 +1153,132 @@ export const HomePage: React.FC<HomePageProps> = ({
                   className="btn-secondary"
                   style={{ textDecoration: 'none' }}
                 >
-                  <Smartphone size={15} color="var(--accent)" />
-                  <span>View Android APK Releases</span>
+                  <Download size={15} color="var(--accent)" />
+                  <span>Open Downloads</span>
                   <ArrowRight size={14} />
                 </a>
               </div>
             </div>
 
-            {/* Clean Privacy / Local-First Architecture Illustration */}
+            {/* Clean Privacy / Local-First Architecture Illustration (Theme-Aware & Bounded) */}
             <div
               className="neu-inset-sm"
               style={{
-                padding: '24px',
+                padding: '20px',
                 borderRadius: '18px',
                 border: '1px solid var(--border-subtle)',
               }}
               aria-hidden="true"
             >
-              <svg viewBox="0 0 380 300" width="100%" height="auto" style={{ display: 'block' }}>
+              <svg viewBox="0 0 400 308" width="100%" height="auto" style={{ display: 'block' }}>
                 <defs>
                   <linearGradient id="lpShieldGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#66B58B" stopOpacity="0.24" />
-                    <stop offset="100%" stopColor="#80C9C5" stopOpacity="0.08" />
+                    <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.18" />
+                    <stop offset="100%" stopColor="var(--accent-secondary)" stopOpacity="0.06" />
                   </linearGradient>
                 </defs>
 
                 {/* Outer Local Boundary */}
                 <rect
-                  x="16"
-                  y="16"
-                  width="348"
+                  x="12"
+                  y="12"
+                  width="376"
                   height="176"
                   rx="16"
                   fill="url(#lpShieldGrad)"
-                  stroke="#66B58B"
+                  stroke="var(--accent)"
                   strokeOpacity="0.45"
                   strokeWidth="1.5"
                 />
                 <text
-                  x="32"
-                  y="40"
-                  fill="#66B58B"
-                  fontSize="11"
+                  x="28"
+                  y="36"
+                  fill="var(--accent)"
+                  fontSize="10.5"
                   fontWeight="700"
                   fontFamily="Outfit, sans-serif"
-                  letterSpacing="0.08em"
+                  letterSpacing="0.07em"
                 >
                   YOUR DEVICE (LOCAL-FIRST BOUNDARY)
                 </text>
 
                 {/* Two local storage blocks */}
                 <rect
-                  x="32"
-                  y="56"
-                  width="150"
-                  height="116"
+                  x="28"
+                  y="52"
+                  width="164"
+                  height="118"
                   rx="12"
-                  fill="#20332A"
-                  stroke="rgba(240,247,242,0.12)"
+                  fill="var(--bg-card)"
+                  stroke="var(--border-subtle)"
                 />
-                <text x="46" y="82" fill="#F0F7F2" fontSize="12" fontWeight="700" fontFamily="Outfit, sans-serif">
+                <text x="42" y="78" fill="var(--text-main)" fontSize="12" fontWeight="700" fontFamily="Outfit, sans-serif">
                   IndexedDB Vault
                 </text>
-                <text x="46" y="102" fill="#A6B9AD" fontSize="10" fontFamily="sans-serif">
+                <text x="42" y="98" fill="var(--text-muted)" fontSize="10" fontFamily="sans-serif">
                   • Progress Photos
                 </text>
-                <text x="46" y="119" fill="#A6B9AD" fontSize="10" fontFamily="sans-serif">
+                <text x="42" y="115" fill="var(--text-muted)" fontSize="10" fontFamily="sans-serif">
                   • Never Uploaded
                 </text>
-                <text x="46" y="136" fill="#66B58B" fontSize="10" fontWeight="600" fontFamily="sans-serif">
+                <text x="42" y="136" fill="var(--accent)" fontSize="10" fontWeight="700" fontFamily="sans-serif">
                   100% On-Device
                 </text>
 
                 <rect
-                  x="198"
-                  y="56"
-                  width="150"
-                  height="116"
+                  x="208"
+                  y="52"
+                  width="164"
+                  height="118"
                   rx="12"
-                  fill="#20332A"
-                  stroke="rgba(240,247,242,0.12)"
+                  fill="var(--bg-card)"
+                  stroke="var(--border-subtle)"
                 />
-                <text x="212" y="82" fill="#F0F7F2" fontSize="12" fontWeight="700" fontFamily="Outfit, sans-serif">
+                <text x="222" y="78" fill="var(--text-main)" fontSize="12" fontWeight="700" fontFamily="Outfit, sans-serif">
                   Offline Cache &amp; Queue
                 </text>
-                <text x="212" y="102" fill="#A6B9AD" fontSize="10" fontFamily="sans-serif">
+                <text x="222" y="98" fill="var(--text-muted)" fontSize="10" fontFamily="sans-serif">
                   • Weigh-ins &amp; GLP-1
                 </text>
-                <text x="212" y="119" fill="#A6B9AD" fontSize="10" fontFamily="sans-serif">
+                <text x="222" y="115" fill="var(--text-muted)" fontSize="10" fontFamily="sans-serif">
                   • Service Worker PWA
                 </text>
-                <text x="212" y="136" fill="#80C9C5" fontSize="10" fontWeight="600" fontFamily="sans-serif">
+                <text x="222" y="136" fill="var(--accent-secondary)" fontSize="10" fontWeight="700" fontFamily="sans-serif">
                   Works Without Internet
                 </text>
 
                 {/* Sync connector arrow */}
                 <line
-                  x1="273"
-                  y1="174"
-                  x2="273"
-                  y2="218"
-                  stroke="#A99AF5"
+                  x1="290"
+                  y1="172"
+                  x2="290"
+                  y2="216"
+                  stroke="var(--accent-forecast)"
                   strokeWidth="2"
                   strokeDasharray="4 4"
                 />
-                <polygon points="268,214 278,214 273,222" fill="#A99AF5" />
+                <polygon points="285,212 295,212 290,220" fill="var(--accent-forecast)" />
 
                 {/* Optional Sync Box */}
                 <rect
-                  x="16"
-                  y="224"
-                  width="348"
-                  height="60"
+                  x="12"
+                  y="222"
+                  width="376"
+                  height="72"
                   rx="14"
-                  fill="#20332A"
-                  stroke="#A99AF5"
+                  fill="var(--bg-card)"
+                  stroke="var(--accent-forecast)"
                   strokeOpacity="0.45"
                   strokeWidth="1.2"
                 />
-                <text x="34" y="250" fill="#F0F7F2" fontSize="12" fontWeight="700" fontFamily="Outfit, sans-serif">
-                  Optional Cloud Sync (Signed-In Web &amp; Online APK)
+                <text x="28" y="246" fill="var(--text-main)" fontSize="12" fontWeight="700" fontFamily="Outfit, sans-serif">
+                  Optional Cloud Sync (Web &amp; Online App)
                 </text>
-                <text x="34" y="269" fill="#A6B9AD" fontSize="10" fontFamily="sans-serif">
-                  Syncs queued metric logs across devices when online — skipped in Offline APK
+                <text x="28" y="265" fill="var(--text-muted)" fontSize="10" fontFamily="sans-serif">
+                  Syncs queued metric logs across devices when online.
+                </text>
+                <text x="28" y="280" fill="var(--text-subtle)" fontSize="9.5" fontFamily="sans-serif">
+                  Completely skipped in the 100% Offline Android build.
                 </text>
               </svg>
             </div>
@@ -1297,8 +1318,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                       className="btn-secondary lp-btn-lg"
                       style={{ textDecoration: 'none' }}
                     >
-                      <Smartphone size={16} color="var(--accent)" />
-                      <span>Download Android APKs</span>
+                      <Download size={16} color="var(--accent)" />
+                      <span>Downloads</span>
                     </a>
                   </>
                 ) : (

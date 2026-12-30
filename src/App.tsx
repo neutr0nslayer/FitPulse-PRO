@@ -40,6 +40,7 @@ import {
   createLocalProfile,
   deleteLocalProfile,
   getActiveProfileId,
+  isMobileAppBuild,
   isOfflineMobileMode,
   loadLocalProfiles,
   loadProfileExtras,
@@ -88,6 +89,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 const DashboardContent: React.FC = () => {
   const offlineMobile = isOfflineMobileMode();
+  const isMobileApp = isMobileAppBuild();
   const { user, isLoading: authLoading } = useAuth();
 
   // Offline Mobile Local Profiles & 4-Digit PIN State
@@ -636,8 +638,34 @@ const DashboardContent: React.FC = () => {
     );
   }
 
-  // Logged-out Web/Online users see the clean data-free HomePage (with Login/SignUp & optional Demo Preview)
-  if (!offlineMobile && !authLoading && !user && !isDemoPreview) {
+  // Logged-out Online Mobile App users go straight to Login/SignUp (no marketing landing page)
+  if (isMobileApp && !offlineMobile && !authLoading && !user && !isDemoPreview) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '20px',
+          background: 'var(--bg-surface)',
+        }}
+      >
+        <AuthModal
+          isOpen={true}
+          onClose={() => {
+            setIsDemoPreview(true);
+            setActiveSection('overview');
+            setActiveSubTab('trend');
+          }}
+          initialMode={authMode}
+        />
+      </div>
+    );
+  }
+
+  // Logged-out Web users see the clean data-free HomePage (with Login/SignUp & optional Demo Preview)
+  if (!isMobileApp && !offlineMobile && !authLoading && !user && !isDemoPreview) {
     return (
       <>
         <HomePage
@@ -698,6 +726,7 @@ const DashboardContent: React.FC = () => {
         privacyMode={privacyMode}
         onTogglePrivacy={() => setPrivacyMode((p) => !p)}
         offlineMobileMode={offlineMobile}
+        hideHomeNav={isMobileApp}
         activeLocalProfile={activeLocalProfile}
         onOpenLocalProfileModal={() => setIsLocalProfileModalOpen(true)}
         onLockProfile={() => setIsPinUnlocked(false)}

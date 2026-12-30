@@ -17,6 +17,14 @@ export function isOfflineMobileMode(): boolean {
   return import.meta.env.VITE_OFFLINE_MOBILE === 'true';
 }
 
+export function isMobileAppBuild(): boolean {
+  return (
+    import.meta.env.VITE_OFFLINE_MOBILE === 'true' ||
+    import.meta.env.MODE === 'mobile' ||
+    import.meta.env.MODE === 'mobile-online'
+  );
+}
+
 export function loadLocalProfiles(): LocalProfile[] {
   try {
     const raw = localStorage.getItem(PROFILES_KEY);

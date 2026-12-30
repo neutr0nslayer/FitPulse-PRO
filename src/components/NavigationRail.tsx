@@ -159,6 +159,7 @@ export interface NestedSidebarProps {
   privacyMode: boolean;
   onTogglePrivacy: () => void;
   offlineMobileMode?: boolean;
+  hideHomeNav?: boolean;
   activeLocalProfile?: LocalProfile | null;
   onOpenLocalProfileModal?: () => void;
   onLockProfile?: () => void;
@@ -194,6 +195,7 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
   privacyMode,
   onTogglePrivacy,
   offlineMobileMode = false,
+  hideHomeNav = false,
   activeLocalProfile = null,
   onOpenLocalProfileModal,
   onLockProfile,
@@ -302,7 +304,7 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
       <>
       <div className="nested-nav-scroll">
         <nav aria-label="Main Navigation" className="nested-nav-group">
-          {NAV_STRUCTURE.map((section) => {
+          {NAV_STRUCTURE.filter((s) => !(hideHomeNav && s.id === 'home')).map((section) => {
             const isActiveSection = section.id === activeSection;
             const isExpanded = expandedSection === section.id;
 
@@ -427,7 +429,7 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
                     onClick={onCloseMobile}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                      <Smartphone size={14} /> Download APKs
+                      <Download size={14} /> Downloads
                     </span>
                   </a>
                 </div>
