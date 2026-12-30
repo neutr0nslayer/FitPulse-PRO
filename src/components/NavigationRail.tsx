@@ -32,7 +32,6 @@ import {
   EyeOff,
   Scale,
   Smartphone,
-  LogIn,
   LogOut,
   Settings,
   Lock,
@@ -281,22 +280,22 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
     setSettingsExpanded((s) => !s);
   };
 
-  const profileInitial = offlineMobileMode
-    ? (activeLocalProfile?.name?.[0] || 'P').toUpperCase()
-    : user?.name
-      ? user.name[0].toUpperCase()
+  const profileInitial = user?.name
+    ? user.name[0].toUpperCase()
+    : offlineMobileMode
+      ? (activeLocalProfile?.name?.[0] || 'P').toUpperCase()
       : 'G';
 
-  const profileName = offlineMobileMode
-    ? activeLocalProfile?.name || 'Local Profile'
-    : user
-      ? user.name
+  const profileName = user
+    ? user.name
+    : offlineMobileMode
+      ? activeLocalProfile?.name || 'Local Profile'
       : 'Guest Preview';
 
-  const profileRole = offlineMobileMode
-    ? 'Offline Local'
-    : user
-      ? 'Cloud Sync'
+  const profileRole = user
+    ? 'Cloud Sync'
+    : offlineMobileMode
+      ? 'Offline Local'
       : 'Sign in to sync';
 
   return (
@@ -563,7 +562,7 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
           </div>
 
           {/* Sync Status Strip (when expanded & needed) */}
-          {!isCollapsed && !offlineMobileMode && (!isOnline || pendingSyncCount > 0 || isSyncing) && (
+          {!isCollapsed && user && (!isOnline || pendingSyncCount > 0 || isSyncing) && (
             <button
               type="button"
               className="nested-sync-strip"
@@ -590,7 +589,7 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
             </button>
           )}
 
-          {/* User / Profile Card (inspired by reference bottom card) */}
+          {/* User / Profile Card (Unified Offline + Optional Cloud Sync) */}
           <div className={`rail-user-card ${isCollapsed ? 'collapsed' : ''}`}>
             <button
               type="button"
@@ -616,7 +615,7 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
               )}
             </button>
 
-            {offlineMobileMode && activeLocalProfile?.pin && onLockProfile ? (
+            {offlineMobileMode && activeLocalProfile?.pin && onLockProfile && (
               <button
                 type="button"
                 className="rail-user-action"
@@ -626,27 +625,28 @@ export const NestedSidebar: React.FC<NestedSidebarProps> = ({
               >
                 <Lock size={15} color="var(--accent-amber)" />
               </button>
-            ) : !offlineMobileMode && user ? (
+            )}
+            {user ? (
               <button
                 type="button"
                 className="rail-user-action"
                 onClick={() => { logout(); closeIfMobile(); }}
-                title="Log Out"
+                title="Sign Out of Cloud Sync"
                 aria-label="Log Out"
               >
                 <LogOut size={15} color="var(--accent-rose)" />
               </button>
-            ) : !offlineMobileMode ? (
+            ) : (
               <button
                 type="button"
                 className="rail-user-action"
                 onClick={() => { onOpenAuthModal('login'); closeIfMobile(); }}
-                title="Log In / Sign Up"
-                aria-label="Log In"
+                title="Sign In for Cloud Sync"
+                aria-label="Sign In for Cloud Sync"
               >
-                <LogIn size={15} color="var(--accent)" />
+                <Cloud size={15} color="var(--accent)" />
               </button>
-            ) : null}
+            )}
           </div>
 
           {/* Bottom Collapse / Expand Chevron (> / <) */}

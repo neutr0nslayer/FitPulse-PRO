@@ -191,7 +191,7 @@ const DashboardContent: React.FC = () => {
     // Purge legacy v3 keys so old personal guest data never reappears
     purgeLegacyGuestStorage();
 
-    if (offlineMobile) {
+    if (offlineMobile && !user) {
       if (!activeLocalProfile) return;
       const profRecs = loadProfileRecords(activeLocalProfile.id);
       const profGoal = loadProfileGoal(activeLocalProfile.id, profRecs);
@@ -208,13 +208,13 @@ const DashboardContent: React.FC = () => {
         setPendingSyncCount(getPendingSyncCount(user.id));
 
         if (!navigator.onLine) {
-          const localRecs = loadRecords();
-          const localGoal = loadGoalTarget(localRecs);
-          const localExt = loadExtras() || getDefaultExtras();
+          const localRecs = activeLocalProfile ? loadProfileRecords(activeLocalProfile.id) : loadRecords();
+          const localGoal = activeLocalProfile ? loadProfileGoal(activeLocalProfile.id, localRecs) : loadGoalTarget(localRecs);
+          const localExt = activeLocalProfile ? loadProfileExtras(activeLocalProfile.id) : (loadExtras() || getDefaultExtras());
           setRecords(localRecs);
           setGoal(localGoal);
           setExtras(localExt);
-          setUnit(user.unitPreference || loadUnit());
+          setUnit(user.unitPreference || activeLocalProfile?.unitPreference || loadUnit());
           return;
         }
 
@@ -230,11 +230,69 @@ const DashboardContent: React.FC = () => {
           }
         }
 
-        const [fetchedRecords, fetchedGoal, fetchedExtras] = await Promise.all([
+        let [fetchedRecords, fetchedGoal, fetchedExtras] = await Promise.all([
           api.getRecords(),
           api.getGoal(),
           api.getExtras().catch(() => null),
         ]);
+
+        // Merge any records & wellness logs entered offline in a local profile before signing in
+        if (activeLocalProfile) {
+          const profRecs = loadProfileRecords(activeLocalProfile.id);
+          const serverKeys = new Set(
+            fetchedRecords.flatMap((r) => [r.id, `${r.startTime.slice(0, 10)}_${r.weight}`])
+          );
+          const unsyncedRecs = profRecs.filter(
+            (r) => !serverKeys.has(r.id) && !serverKeys.has(`${r.startTime.slice(0, 10)}_${r.weight}`)
+          );
+          if (unsyncedRecs.length > 0) {
+            try {
+              await api.importRecords(unsyncedRecs);
+              fetchedRecords = await api.getRecords();
+            } catch {
+              setPendingSyncCount(enqueueSyncOp({ userId: user.id, type: 'IMPORT_RECORDS', payload: unsyncedRecs }));
+            }
+          }
+
+          const profExtras = loadProfileExtras(activeLocalProfile.id);
+          const baseServerExtras = fetchedExtras ? { ...getDefaultExtras(), ...fetchedExtras } : getDefaultExtras();
+          const mergeById = <T extends { id: string }>(serverArr: T[], localArr: T[]): T[] => {
+            const map = new Map<string, T>();
+            serverArr.forEach((item) => map.set(item.id, item));
+            localArr.forEach((item) => {
+              if (!map.has(item.id)) map.set(item.id, item);
+            });
+            return Array.from(map.values());
+          };
+          const mergedShots = mergeById(baseServerExtras.shotLogs, profExtras.shotLogs);
+          const mergedSymptoms = mergeById(baseServerExtras.symptoms, profExtras.symptoms);
+          const mergedMeas = mergeById(baseServerExtras.measurements, profExtras.measurements);
+          const extrasChanged =
+            mergedShots.length > baseServerExtras.shotLogs.length ||
+            mergedSymptoms.length > baseServerExtras.symptoms.length ||
+            mergedMeas.length > baseServerExtras.measurements.length ||
+            (baseServerExtras.medicationProfile.medication === 'none' && profExtras.medicationProfile.medication !== 'none');
+
+          if (extrasChanged) {
+            const unifiedExtras: UserExtras = {
+              ...baseServerExtras,
+              medicationProfile:
+                baseServerExtras.medicationProfile.medication !== 'none'
+                  ? baseServerExtras.medicationProfile
+                  : profExtras.medicationProfile,
+              shotLogs: mergedShots,
+              symptoms: mergedSymptoms,
+              measurements: mergedMeas,
+            };
+            fetchedExtras = unifiedExtras;
+            try {
+              await api.updateExtras(unifiedExtras);
+            } catch {
+              setPendingSyncCount(enqueueSyncOp({ userId: user.id, type: 'UPDATE_EXTRAS', payload: unifiedExtras }));
+            }
+          }
+        }
+
         setRecords(fetchedRecords);
         setGoal(fetchedGoal);
         const mergedExtras = fetchedExtras ? { ...getDefaultExtras(), ...fetchedExtras } : getDefaultExtras();
@@ -243,6 +301,11 @@ const DashboardContent: React.FC = () => {
         saveRecords(fetchedRecords);
         saveGoalTarget(fetchedGoal);
         saveExtras(mergedExtras);
+        if (activeLocalProfile) {
+          saveProfileRecords(activeLocalProfile.id, fetchedRecords);
+          saveProfileGoal(activeLocalProfile.id, fetchedGoal);
+          saveProfileExtras(activeLocalProfile.id, mergedExtras);
+        }
         setLastSyncTime(new Date().toISOString());
 
         if (user.unitPreference) {
@@ -441,9 +504,8 @@ const DashboardContent: React.FC = () => {
 
   const handleUpdateExtras = async (next: UserExtras) => {
     setExtras(next);
-    if (offlineMobile && activeLocalProfile) {
+    if (activeLocalProfile) {
       saveProfileExtras(activeLocalProfile.id, next);
-      return;
     }
     saveExtras(next);
 
@@ -472,9 +534,8 @@ const DashboardContent: React.FC = () => {
 
   const handleToggleUnit = async (newUnit: UnitSystem) => {
     setUnit(newUnit);
-    if (offlineMobile && activeLocalProfile) {
+    if (activeLocalProfile) {
       handleUpdateLocalProfile({ ...activeLocalProfile, unitPreference: newUnit });
-      return;
     }
     saveUnit(newUnit);
     if (user) {
@@ -495,9 +556,8 @@ const DashboardContent: React.FC = () => {
   const handleAddRecord = async (newRec: WeightRecord) => {
     const updated = [...records, newRec].sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
     setRecords(updated);
-    if (offlineMobile && activeLocalProfile) {
+    if (activeLocalProfile) {
       saveProfileRecords(activeLocalProfile.id, updated);
-      return;
     }
     saveRecords(updated);
 
@@ -519,9 +579,8 @@ const DashboardContent: React.FC = () => {
   const handleDeleteRecord = async (id: string) => {
     const updated = records.filter((r) => r.id !== id);
     setRecords(updated);
-    if (offlineMobile && activeLocalProfile) {
+    if (activeLocalProfile) {
       saveProfileRecords(activeLocalProfile.id, updated);
-      return;
     }
     saveRecords(updated);
 
@@ -543,9 +602,8 @@ const DashboardContent: React.FC = () => {
   const handleImportRecords = async (newRecords: WeightRecord[]) => {
     const merged = [...records, ...newRecords].sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
     setRecords(merged);
-    if (offlineMobile && activeLocalProfile) {
+    if (activeLocalProfile) {
       saveProfileRecords(activeLocalProfile.id, merged);
-      return;
     }
     saveRecords(merged);
 
@@ -569,9 +627,8 @@ const DashboardContent: React.FC = () => {
 
   const handleSaveGoal = async (newGoal: GoalTarget) => {
     setGoal(newGoal);
-    if (offlineMobile && activeLocalProfile) {
+    if (activeLocalProfile) {
       saveProfileGoal(activeLocalProfile.id, newGoal);
-      return;
     }
     saveGoalTarget(newGoal);
 
@@ -613,20 +670,28 @@ const DashboardContent: React.FC = () => {
     });
   };
 
-  // Offline Mobile Mode: First-launch profile setup
-  if (offlineMobile && !activeLocalProfile) {
+  // Unified Mobile App: First-launch offline profile setup (no email needed; optional Cloud Sign In)
+  if (offlineMobile && !activeLocalProfile && !user) {
     return (
-      <LocalProfileModal
-        isOpen={true}
-        forceCreate={true}
-        profiles={localProfiles}
-        activeProfile={null}
-        onClose={() => {}}
-        onSelectProfile={handleSelectLocalProfile}
-        onCreateProfile={handleCreateLocalProfile}
-        onUpdateProfile={handleUpdateLocalProfile}
-        onDeleteProfile={handleDeleteLocalProfile}
-      />
+      <>
+        <LocalProfileModal
+          isOpen={!isAuthModalOpen}
+          forceCreate={true}
+          profiles={localProfiles}
+          activeProfile={null}
+          onClose={() => {}}
+          onSelectProfile={handleSelectLocalProfile}
+          onCreateProfile={handleCreateLocalProfile}
+          onUpdateProfile={handleUpdateLocalProfile}
+          onDeleteProfile={handleDeleteLocalProfile}
+          onOpenCloudAuth={() => openAuthModalWithMode('login')}
+        />
+        <AuthModal
+          isOpen={isAuthModalOpen}
+          onClose={() => setIsAuthModalOpen(false)}
+          initialMode={authMode}
+        />
+      </>
     );
   }
 

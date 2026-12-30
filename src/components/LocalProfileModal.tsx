@@ -20,6 +20,7 @@ interface LocalProfileModalProps {
   }) => void;
   onUpdateProfile: (profile: LocalProfile) => void;
   onDeleteProfile: (id: string) => void;
+  onOpenCloudAuth?: () => void;
 }
 
 export const LocalProfileModal: React.FC<LocalProfileModalProps> = ({
@@ -32,6 +33,7 @@ export const LocalProfileModal: React.FC<LocalProfileModalProps> = ({
   onCreateProfile,
   onUpdateProfile,
   onDeleteProfile,
+  onOpenCloudAuth,
 }) => {
   const [mode, setMode] = useState<'list' | 'create' | 'edit'>(
     forceCreate || profiles.length === 0 ? 'create' : 'list'
@@ -316,6 +318,16 @@ export const LocalProfileModal: React.FC<LocalProfileModalProps> = ({
             <button type="submit" className="btn-primary" style={{ width: '100%', justifyContent: 'center', marginTop: '4px' }}>
               <CheckCircle2 size={16} /> Create Offline Profile
             </button>
+            {onOpenCloudAuth && (
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ width: '100%', justifyContent: 'center' }}
+                onClick={onOpenCloudAuth}
+              >
+                Sign In for Cloud Sync Instead
+              </button>
+            )}
           </form>
         )}
 

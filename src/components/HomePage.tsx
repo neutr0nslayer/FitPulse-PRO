@@ -817,12 +817,12 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <Smartphone size={20} color="var(--accent-secondary)" />
                 </div>
                 <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '8px' }}>
-                  Offline-First PWA &amp; Native Android APKs
+                  Offline-First PWA &amp; Unified Android App
                 </h3>
                 <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
-                  Install FitPulse Pro directly as a Progressive Web App with background sync when
-                  connectivity returns, or download our standalone 100% Offline Android APK (with
-                  optional 4-digit PIN lock) and Online Cloud-Sync APK.
+                  Use FitPulse Pro as a Progressive Web App or download our single unified Android
+                  APK—start 100% offline with zero email required (plus optional 4-digit PIN lock),
+                  and sign in anytime to sync offline logs to the cloud automatically.
                 </p>
               </div>
               <div className="lp-feature-preview">
@@ -840,10 +840,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                     }}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontWeight: 600 }}>
-                      <WifiOff size={14} color="var(--accent)" /> Offline Android APK
+                      <WifiOff size={14} color="var(--accent)" /> Offline Mode (No Email)
                     </span>
                     <span style={{ color: 'var(--accent)', fontWeight: 700, fontSize: '0.72rem' }}>
-                      No Login • PIN Lock
+                      Local Profile • PIN Lock
                     </span>
                   </div>
                   <div
@@ -859,10 +859,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                     }}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontWeight: 600 }}>
-                      <RefreshCw size={14} color="var(--accent-secondary)" /> Online Sync PWA &amp; APK
+                      <RefreshCw size={14} color="var(--accent-secondary)" /> Optional Cloud Sync
                     </span>
                     <span style={{ color: 'var(--accent-secondary)', fontWeight: 700, fontSize: '0.72rem' }}>
-                      Auto Queue Sync
+                      Auto-Merges Offline Data
                     </span>
                   </div>
                 </div>
@@ -1133,11 +1133,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </div>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: '2px' }}>
-                      Dedicated Android APKs (Offline &amp; Online)
+                      Unified Android App (Offline + Cloud Sync)
                     </div>
                     <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                      Choose the 100% offline Android build with optional 4-digit PIN lock, or the
-                      cloud-sync Android edition.
+                      Use one Android app completely offline with no email and optional 4-digit PIN
+                      lock—and sign in whenever you want to merge &amp; sync offline data to your server.
                     </div>
                   </div>
                 </div>

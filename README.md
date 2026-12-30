@@ -2,9 +2,9 @@
 
 **FitPulse PRO** is an offline-capable, neumorphic health, weight, BMI, and GLP-1 analytics platform built with **React 19**, **TypeScript**, **Vite**, **Chart.js**, **Express**, **SQLite**, and **Capacitor (Android)**.
 
-It ships as a **Web PWA with automatic online sync** plus **two side-by-side Android APKs** inside [`releases/`](releases/):
-- **FitPulse Pro (Offline APK)** — 100% offline on-device app, no account/auth required, multi-profile support with optional **4-digit numeric PIN lock**.
-- **FitPulse Pro Cloud (Online APK)** — Connected to your Express + SQLite backend with JWT authentication, offline-first sync queue, and a configurable **Online Server URL**.
+It ships as a **Web PWA with automatic online sync** plus a **single unified Android APK** inside [`releases/FitPulse-Pro.apk`](releases/FitPulse-Pro.apk):
+- **100% Offline-First (No Email Needed):** Start immediately with local profiles and an optional **4-digit numeric PIN lock**—no account or internet required.
+- **Optional Cloud Sync & Auto-Merge:** Sign in anytime with your Express + SQLite server URL; all records and wellness logs entered while offline automatically merge and sync to your online account when connected.
 
 ---
 
@@ -23,14 +23,13 @@ It ships as a **Web PWA with automatic online sync** plus **two side-by-side And
 
 ---
 
-## Download Android APKs
+## Download Android App
 
 | App | Package ID | Mode | Download |
 | :--- | :--- | :--- | :--- |
-| **FitPulse Pro (Offline)** | `pro.fitpulse.offline` | 100% offline, no login, local profiles + optional 4-digit PIN | [Download FitPulse-Pro-Offline.apk](https://github.com/neutr0nslayer/FitPulse-PRO/releases) |
-| **FitPulse Pro Cloud (Online)** | `pro.fitpulse.online` | Syncs with your online backend (LAN HTTP or hosted HTTPS) | [Download FitPulse-Pro-Online.apk](https://github.com/neutr0nslayer/FitPulse-PRO/releases) |
+| **FitPulse Pro (Unified)** | `pro.fitpulse.offline` | Offline-first (no email, local profiles + optional 4-digit PIN) with optional Cloud Sync & auto-merge when online | [Download FitPulse-Pro.apk](https://github.com/neutr0nslayer/FitPulse-PRO/releases) |
 
-> Both signed release APKs live in `releases/` and use distinct Android package IDs so they can be installed **side-by-side** on the same device.
+> The signed release APK lives in `releases/FitPulse-Pro.apk`.
 
 ---
 
@@ -92,25 +91,17 @@ docker-compose up --build -d
 
 ---
 
-## Rebuilding the Android APKs (into `releases/`)
+## Rebuilding the Unified Android APK (into `releases/`)
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 
-# 1. Offline APK (no auth, local profiles + optional 4-digit PIN)
 npm run build:mobile
 Remove-Item -Recurse -Force android\app\src\main\assets\public -ErrorAction SilentlyContinue
 Copy-Item -Recurse -Force dist-mobile android\app\src\main\assets\public
 Push-Location android; .\gradlew.bat assembleRelease; Pop-Location
-Copy-Item -Force android\app\build\outputs\apk\release\app-release.apk releases\FitPulse-Pro-Offline.apk
-
-# 2. Online Cloud APK (connected to backend API)
-npm run build:mobile-online
-Remove-Item -Recurse -Force android-online\app\src\main\assets\public -ErrorAction SilentlyContinue
-Copy-Item -Recurse -Force dist-mobile-online android-online\app\src\main\assets\public
-Push-Location android-online; .\gradlew.bat assembleRelease; Pop-Location
-Copy-Item -Force android-online\app\build\outputs\apk\release\app-release.apk releases\FitPulse-Pro-Online.apk
+Copy-Item -Force android\app\build\outputs\apk\release\app-release.apk releases\FitPulse-Pro.apk
 ```
 
 ---

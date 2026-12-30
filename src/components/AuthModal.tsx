@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { UnitSystem } from '../types/health';
 import { kgToLbs, lbsToKg } from '../utils/storage';
 import { getApiBaseUrl, setApiBaseUrl } from '../utils/api';
+import { isMobileAppBuild } from '../utils/localProfiles';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -26,7 +27,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
 
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const isOnlineMobile = import.meta.env.VITE_ONLINE_MOBILE === 'true';
+  const isOnlineMobile = isMobileAppBuild();
   const [serverUrl, setServerUrl] = useState<string>(() => getApiBaseUrl());
 
   if (!isOpen) return null;
